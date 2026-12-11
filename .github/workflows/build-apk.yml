@@ -497,12 +497,14 @@ jobs:
           """
               text = text.replace("</application>", svc + "</application>", 1)
 
-          # P2d — ثبت سرویس Lantern (SDK رسمی، in-process)
+          # P2d — ثبت سرویس Lantern (SDK رسمی) در پردازهٔ جدا (:lantern)
+          # تا کرش هستهٔ Go کل برنامه را نبندد.
           if 'LanternService' not in text:
               svc = """    <service
                   android:name="com.hasan.hasan_vpn.LanternService"
                   android:enabled="true"
                   android:exported="false"
+                  android:process=":lantern"
                   android:foregroundServiceType="specialUse" />
           """
               text = text.replace("</application>", svc + "</application>", 1)

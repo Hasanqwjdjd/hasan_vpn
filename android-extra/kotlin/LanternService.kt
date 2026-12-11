@@ -5,16 +5,22 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import io.lantern.sdk.LanternManager
+import org.json.JSONObject
+import java.io.File
 
 /**
  * سرویس هستهٔ Lantern (SDK رسمی getlantern/lanternsdk-android v1.0.1).
  *
- * مدل اجرا مثل MLM برای موتورهای in-process: proxyAllTraffic=false یعنی
- * Lantern فقط یک پروکسی HTTP محلی روی پورت مشخص بالا می‌آورد و تونل TUN
- * را هستهٔ Xray می‌بندد (outbound http → 127.0.0.1:port). این‌طوری
- * VpnService داخلی SDK دخالتی نمی‌کند و Go-runtime آن هم در پردازهٔ اصلی
- * با Xray پردازهٔ :RunSoLibXrayDaemon تداخل ندارد (هر Go runtime در
- * پردازهٔ خودش).
+ * این سرویس در پردازهٔ جدا (`:lantern` در AndroidManifest) اجرا می‌شود.
+ * هستهٔ Lantern یک برنامهٔ Go است؛ اگر داخل پردازهٔ رابط کاربری بارگذاری شود،
+ * هر خطای بومی آن کل برنامه را می‌بندد («از برنامه پرت می‌شوید بیرون»).
+ * با پردازهٔ جدا، فقط خود Lantern متوقف می‌شود.
+ *
+ * چون وضعیت بین دو پردازه مشترک نیست، همین سرویس وضعیت را در
+ * `filesDir/lantern_status.json` می‌نویسد و هر ۵ ثانیه به‌روز می‌کند
+ * (heartbeat). پردازهٔ برنامه همان فایل را می‌خواند. اگر heartbeat کهنه
+ * شود، یعنی سرویس مرده است و وضعیت «متوقف با خطا» گزارش می‌شود — دیگر
+ * «برای همیشه در حال اتصال» پیش نمی‌آید.
  */
 class LanternService : Service() {
 
@@ -22,27 +28,44 @@ class LanternService : Service() {
         private const val TAG = "LanternService"
         private const val EXTRA_PORT = "port"
         private const val EXTRA_APP = "app_name"
+        private const val STATUS_FILE = "lantern_status.json"
+        private const val HEARTBEAT_MS = 5_000L
+        private const val STALE_MS = 20_000L
 
-        private val lock = Any()
+        private fun statusFile(context: Context) = File(context.filesDir, STATUS_FILE)
 
-        @Volatile
-        private var running = false
-
-        @Volatile
-        private var socksHttpPort = 0
-
-        @Volatile
-        private var lastError: String? = null
+        internal fun writeStatus(
+            context: Context,
+            running: Boolean,
+            port: Int,
+            error: String?,
+        ) {
+            try {
+                val json = JSONObject()
+                json.put("running", running)
+                json.put("port", port)
+                json.put("error", error ?: JSONObject.NULL)
+                json.put("at", System.currentTimeMillis())
+                val file = statusFile(context)
+                val tmp = File(file.parentFile, "${file.name}.tmp")
+                tmp.writeText(json.toString())
+                if (!tmp.renameTo(file)) {
+                    file.writeText(json.toString())
+                    tmp.delete()
+                }
+            } catch (e: Exception) {
+                SafeLog.w(TAG, "status write failed", e)
+            }
+        }
 
         fun start(context: Context, port: Int, appName: String): Boolean {
-            synchronized(lock) {
-                if (running) return true
-            }
-            lastError = null
             val intent = Intent(context, LanternService::class.java)
                 .putExtra(EXTRA_PORT, port)
                 .putExtra(EXTRA_APP, appName)
             return try {
+                // وضعیت قبلی را پاک کن تا status() تا شروع واقعی «در حال
+                // راه‌اندازی» را از فایل کهنه نخواند.
+                writeStatus(context, false, 0, null)
                 if (android.os.Build.VERSION.SDK_INT >= 26) {
                     context.startForegroundService(intent)
                 } else {
@@ -51,35 +74,60 @@ class LanternService : Service() {
                 true
             } catch (e: Exception) {
                 SafeLog.e(TAG, "startForegroundService failed", e)
-                lastError = e.message
+                writeStatus(context, false, 0, e.message)
                 false
             }
         }
 
-        fun status(): Map<String, Any?> = synchronized(lock) {
-            mapOf(
-                "running" to running,
-                "port" to socksHttpPort,
-                "error" to lastError,
-            )
+        /**
+         * وضعیت برای پردازهٔ برنامه. فایل وضعیت را می‌خواند و heartbeat
+         * کهنه را «متوقف با خطا» حساب می‌کند.
+         */
+        fun status(context: Context): Map<String, Any?> {
+            val file = statusFile(context)
+            if (!file.exists()) {
+                return mapOf("running" to false, "port" to 0, "error" to null)
+            }
+            return try {
+                val json = JSONObject(file.readText())
+                val running = json.optBoolean("running", false)
+                val port = json.optInt("port", 0)
+                val error = if (json.isNull("error")) null else json.optString("error")
+                val at = json.optLong("at", 0L)
+                val stale = running && System.currentTimeMillis() - at > STALE_MS
+                if (stale) {
+                    mapOf(
+                        "running" to false,
+                        "port" to 0,
+                        "error" to (error ?: "Lantern core stopped unexpectedly"),
+                    )
+                } else {
+                    mapOf("running" to running, "port" to port, "error" to error)
+                }
+            } catch (e: Exception) {
+                mapOf("running" to false, "port" to 0, "error" to e.message)
+            }
         }
 
+        /**
+         * توقف. LanternManager را اینجا صدا نزن: این متد در پردازهٔ برنامه
+         * اجرا می‌شود و صدا زدن هستهٔ Go همان چیزی است که برنامه را می‌بست.
+         * توقف واقعی هسته در onDestroy همین سرویس (پردازهٔ :lantern) انجام
+         * می‌شود.
+         */
         fun stop(context: Context) {
             try {
                 context.stopService(Intent(context, LanternService::class.java))
             } catch (_: Exception) {
             }
-            try {
-                LanternManager.stopLantern()
-            } catch (e: Exception) {
-                SafeLog.w(TAG, "stopLantern failed", e)
-            }
-            synchronized(lock) {
-                running = false
-                socksHttpPort = 0
-            }
+            writeStatus(context, false, 0, null)
         }
     }
+
+    @Volatile
+    private var heartbeatAlive = false
+
+    private var heartbeatThread: Thread? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -105,39 +153,55 @@ class LanternService : Service() {
             notification,
         )
 
+        // از همین لحظه «در حال راه‌اندازی» گزارش می‌شود؛ چون راه‌اندازی هسته
+        // می‌تواند ۱۰–۳۰ ثانیه طول بکشد و اگر وضعیت false بماند، لایهٔ Dart
+        // آن را «Lantern stopped early» می‌خواند. اگر پردازه بمیرد، heartbeat
+        // قطع می‌شود و پس از STALE_MS وضعیت «متوقف با خطا» می‌شود.
+        writeStatus(applicationContext, true, port, null)
+        startHeartbeat(port)
+
         kotlin.concurrent.thread(name = "lantern-runner") {
             try {
                 SafeLog.i(TAG, "[LANTERN] setup(app=$appName) start(:$port)")
                 LanternManager.setup(applicationContext, appName, "$appName/config")
                 LanternManager.startLantern(":$port", false)
-                synchronized(lock) {
-                    running = true
-                    socksHttpPort = port
-                }
+                writeStatus(applicationContext, true, port, null)
                 SafeLog.i(TAG, "[LANTERN] started on :$port")
-            } catch (e: Exception) {
-                synchronized(lock) {
-                    lastError = e.message
-                    running = false
-                }
-                SafeLog.e(TAG, "Lantern start failed", e)
-            } finally {
-                stopSelf()
+            } catch (e: Throwable) {
+                // Throwable (نه فقط Exception): خطای بومی/Go هم همین‌جا
+                // گرفته می‌شود و فقط این پردازه را پایان می‌دهد.
+                heartbeatAlive = false
+                writeStatus(applicationContext, false, 0, e.message ?: e.toString())
+                SafeLog.e(TAG, "Lantern start failed", e as? Exception ?: Exception(e))
             }
         }
         return START_NOT_STICKY
     }
 
+    private fun startHeartbeat(port: Int) {
+        heartbeatAlive = true
+        heartbeatThread = kotlin.concurrent.thread(name = "lantern-heartbeat") {
+            while (heartbeatAlive) {
+                try {
+                    Thread.sleep(HEARTBEAT_MS)
+                } catch (_: InterruptedException) {
+                    return@thread
+                }
+                if (!heartbeatAlive) return@thread
+                writeStatus(applicationContext, true, port, null)
+            }
+        }
+    }
+
     override fun onDestroy() {
-        // اگر سرویس بیرونی kill شد هم پروکسی را خاموش کن
+        heartbeatAlive = false
+        heartbeatThread?.interrupt()
+        heartbeatThread = null
         try {
             LanternManager.stopLantern()
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
-        synchronized(lock) {
-            running = false
-            socksHttpPort = 0
-        }
+        writeStatus(applicationContext, false, 0, null)
         super.onDestroy()
     }
 }

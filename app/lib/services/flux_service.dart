@@ -99,16 +99,21 @@ class FluxService {
     }
     onProgress?.call('پارس ${raw.length} منبع…');
 
-    final seen = <String>{};
+    final seenLinks = <String>{};
+    // دو لینک مختلف می‌توانند یک endpoint باشند؛ مسابقه روی هر دو اتلاف
+    // زمان است. پس هم لینک و هم host:port:protocol را یکتا نگه می‌داریم.
+    final seenEndpoints = <String>{};
     final candidates = <VpnServer>[];
     for (final text in raw) {
       for (final link in LinkParser.extractLinks(text)) {
         final id = LinkParser.stableId('flux', link);
-        if (!seen.add(id)) continue;
+        if (!seenLinks.add(id)) continue;
         final s = LinkParser.parse(link, id: id);
         if (s == null) continue;
         // فقط پروتکل‌هایی که مستقیم خروجی Xray می‌شوند (مسابقهٔ واقعی)
         if (s.isPsiphon || s.isAether) continue;
+        final endpoint = '${s.host}:${s.port}:${s.protocol.name}';
+        if (!seenEndpoints.add(endpoint)) continue;
         candidates.add(s);
         if (candidates.length >= 400) break;
       }
@@ -128,10 +133,14 @@ class FluxService {
     final scored = <(VpnServer, int)>[];
     final pool = List<VpnServer>.from(candidates);
     var done = 0;
+    // سقف زمانی مرحلهٔ ۱: با ۴۰۰ کاندید و ۱۲ کارگر، بدترین حالت از سقف
+    // ۱۵۰ ثانیهٔ watchdog بیشتر می‌شد و مسابقه نیمه‌کاره «شکست» حساب می‌شد.
+    final budget = Stopwatch()..start();
 
     Future<void> worker() async {
       while (pool.isNotEmpty) {
         if (isCancelled?.call() ?? false) return;
+        if (budget.elapsed > const Duration(seconds: 45)) return;
         final s = pool.removeLast();
         var ms = -1;
         try {
@@ -176,8 +185,20 @@ class FluxService {
         .where((s) => s.status == ServerStatus.online && s.ping != null)
         .toList()
       ..sort((a, b) => a.ping!.compareTo(b.ping!));
-    onProgress?.call('مرحلهٔ ۲: ${online.length} مسیر سالم');
-    return online;
+    if (online.isNotEmpty) {
+      onProgress?.call('مرحلهٔ ۲: ${online.length} مسیر سالم');
+      return online;
+    }
+    // پینگ واقعی (از مسیر هستهٔ Xray) ممکن است در شبکهٔ فیلترشده برای همه
+    // شکست بخورد، در حالی که TCP همان سرورها باز است. قبلاً این حالت
+    // «هیچ مسیر سالمی نیست» می‌شد و کاربر با کاندیدهای زنده هم وصل نمی‌شد.
+    final tcpAlive = finalists
+        .where((s) => s.status != ServerStatus.offline && (s.ping ?? 0) > 0)
+        .toList()
+      ..sort((a, b) => a.ping!.compareTo(b.ping!));
+    onProgress?.call(
+        'مرحلهٔ ۲: پینگ واقعی نشد — ${tcpAlive.length} مسیر TCP سالم');
+    return tcpAlive;
   }
 
   /// اتصال به بهترین؛ standbyها برای سوییچ خودکار نگه داشته می‌شوند.
@@ -210,16 +231,31 @@ class FluxService {
       _standbys
         ..clear()
         ..addAll(ranked.skip(1).take(2));
-      current = ranked.first;
-      AppLog.i('FLUX',
-          'race done: best=${current!.displayName} ${current!.ping}ms standbys=${_standbys.length}');
-      onProgress?.call(
-          'اتصال به ${current!.displayName} (${current!.ping}ms)'
-          '${_standbys.isNotEmpty ? ' + ${_standbys.length} standby' : ''}');
-      final ok = await doConnect();
-      await ConnectionLogService.logError(
-          'FLUX', 'connected=${current!.displayName} standbys=${_standbys.length}');
-      return ok;
+
+      // اگر اتصال به برنده شکست خورد، standbyها امتحان می‌شوند. قبلاً تعداد
+      // standby نگه داشته می‌شد ولی در همین لحظه استفاده نمی‌شد و کاربر با
+      // وجود دو مسیر سالم دیگر «ناموفق» می‌گرفت.
+      var candidate = ranked.first;
+      for (var attempt = 0; attempt < 3; attempt++) {
+        if (isCancelled?.call() ?? false) return false;
+        current = candidate;
+        AppLog.i('FLUX',
+            'race done: try=${candidate.displayName} ${candidate.ping}ms standbys=${_standbys.length}');
+        onProgress?.call(
+            'اتصال به ${candidate.displayName} (${candidate.ping}ms)'
+            '${_standbys.isNotEmpty ? ' + ${_standbys.length} standby' : ''}');
+        final ok = await doConnect();
+        await ConnectionLogService.logError(
+            'FLUX',
+            'connected=$ok ${candidate.displayName} standbys=${_standbys.length}');
+        if (ok) return true;
+        final next = nextStandby();
+        if (next == null) return false;
+        AppLog.i('FLUX', 'connect failed — trying standby ${next.displayName}');
+        onProgress?.call('اتصال برقرار نشد — تلاش بعدی: ${next.displayName}');
+        candidate = next;
+      }
+      return false;
     } finally {
       _running = false;
     }

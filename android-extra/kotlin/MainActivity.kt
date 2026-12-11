@@ -581,7 +581,7 @@ class MainActivity : FlutterActivity() {
                         val appName = call.argument<String>("app") ?: "HasanVPN"
                         result.success(LanternService.start(applicationContext, port, appName))
                     }
-                    "status" -> result.success(LanternService.status())
+                    "status" -> result.success(LanternService.status(applicationContext))
                     "stop" -> {
                         LanternService.stop(applicationContext)
                         result.success(true)

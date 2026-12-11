@@ -527,7 +527,14 @@ class AetherProfile {
       'AETHER_SOCKS': '127.0.0.1:$socksPort',
       'AETHER_PROTOCOL': attempt.protocol,
       'AETHER_SCAN': _normalizeScan(attempt.scan),
-      'AETHER_IP': ip, // v4 | v6 | both  (cli --ip)
+      // Aether reads 4 | 6 | dual (--ip). The older v4/v6/both spellings
+      // are not accepted by libaether 2.4.0, so map them here.
+      'AETHER_IP': switch (ip) {
+        'v4' => '4',
+        'v6' => '6',
+        'both' => 'dual',
+        _ => '4',
+      },
       'AETHER_QUICK_RECONNECT': quickReconnect ? '1' : '0',
       'AETHER_LOG_LEVEL': 'info',
       'AETHER_MASQUE_RECONNECT_SECS': '1',
