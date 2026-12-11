@@ -42,6 +42,11 @@ void main() {
       final err = tester.takeException();
       expect(err, isNull, reason: 'destination ${d.id} threw on open');
     }
+
+    // init موتور اتصال در تست هرگز جواب نمی‌دهد؛ تایم‌اوت ۲۰ ثانیه‌ای آن را
+    // تمام کن تا تایمر معلق نماند.
+    await tester.pump(const Duration(seconds: 21));
+    await tester.pump(const Duration(seconds: 3));
   });
 
   addConfigTypesTest();
@@ -85,5 +90,8 @@ void addConfigTypesTest() {
       final err = tester.takeException();
       expect(err, isNull, reason: 'form for $title threw while rendering');
     }
+
+    await tester.pump(const Duration(seconds: 21));
+    await tester.pump(const Duration(seconds: 3));
   });
 }

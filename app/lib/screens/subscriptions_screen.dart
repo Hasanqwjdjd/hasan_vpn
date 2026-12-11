@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'qr_scan_screen.dart';
+import '../app/back_nav.dart';
 import '../models/subscription.dart';
 import '../services/subscription_service.dart'
     show SubscriptionService;
@@ -941,6 +942,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.bg(context),
         elevation: 0,
+        leading: BackButton(onPressed: () => AppNav.back(context)),
         iconTheme: IconThemeData(color: AppColors.fg(context)),
         title: Text(_t('اشتراک‌ها', 'Subscriptions'),
             style: TextStyle(color: AppColors.fg(context))),

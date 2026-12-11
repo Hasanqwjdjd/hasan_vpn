@@ -212,10 +212,14 @@ class _HomeBoardState extends State<HomeBoard> {
       children: [
         Column(
           children: [
-            StatusStrip(
-              running: _conn.connected,
-              download: _fmtSpeed(_conn.downSpeed),
-              upload: _fmtSpeed(_conn.upSpeed),
+            // نوار وضعیت فقط با تغییر ترافیک بازسازی می‌شود، نه کل برد.
+            ValueListenableBuilder<TrafficSample>(
+              valueListenable: _conn.traffic,
+              builder: (_, t, __) => StatusStrip(
+                running: _conn.connected,
+                download: _fmtSpeed(t.down),
+                upload: _fmtSpeed(t.up),
+              ),
             ),
             Expanded(
               child: LayoutBuilder(

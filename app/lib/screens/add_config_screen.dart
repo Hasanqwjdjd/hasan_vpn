@@ -5,6 +5,7 @@ import '../models/ssh_profile.dart';
 import '../models/socks5_profile.dart';
 import '../models/chain_profile.dart';
 import '../models/server.dart';
+import '../app/back_nav.dart';
 import '../services/app_colors.dart';
 import '../services/link_parser.dart';
 import '../services/psiphon_auto.dart';
@@ -3469,6 +3470,7 @@ class _AddConfigScreenState extends State<AddConfigScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.bg(context),
         elevation: 0,
+        leading: BackButton(onPressed: () => AppNav.back(context)),
         title: Text(
           _t('افزودن کانفیگ', 'Add Config'),
           style: TextStyle(color: AppColors.fg(context)),

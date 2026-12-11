@@ -30,6 +30,15 @@ enum TransportId { masque, wireguard, warpOnWarp, warp, psiphon, tor, geph }
 
 enum ConnStage { idle, preparing, connecting, connected, failed }
 
+/// نمونهٔ ترافیک زنده — از UI جدا نگه داشته می‌شود تا هر ۱٫۲ ثانیه کل
+/// صفحه بازسازی نشود.
+class TrafficSample {
+  final int down;
+  final int up;
+  const TrafficSample(this.down, this.up);
+  static const TrafficSample zero = TrafficSample(0, 0);
+}
+
 /// کنترلر اتصال — استخراج ۱:۱ منطق dispatch از home_screen.dart قدیمی
 /// (تعدادها و ترتیب قطع‌ها عیناً حفظ شده).
 class ConnectionController extends ChangeNotifier {
@@ -59,7 +68,13 @@ class ConnectionController extends ChangeNotifier {
   // ترافیک زنده — از TelemetryService (پرشده توسط وضعیت پلاگین).
   int downSpeed = 0;
   int upSpeed = 0;
+
+  /// فقط ویجت نوار وضعیت به این گوش می‌دهد؛ notifyListeners برای ترافیک
+  /// صدا زده نمی‌شود (قبلاً هر ۱٫۲s کل صفحه‌ها setState می‌شدند).
+  final ValueNotifier<TrafficSample> traffic =
+      ValueNotifier<TrafficSample>(TrafficSample.zero);
   Timer? _trafficTimer;
+  Timer? _connectWatchdog;
 
   bool get connecting => _connecting;
   bool get connected => _connected;
@@ -73,24 +88,66 @@ class ConnectionController extends ChangeNotifier {
   void startLoops() {
     _pollTimer ??=
         Timer.periodic(const Duration(seconds: 4), (_) => _poll());
-    _trafficTimer ??= Timer.periodic(const Duration(milliseconds: 1200),
-        (_) {
-      downSpeed = TelemetryService.lastDown;
-      upSpeed = TelemetryService.lastUp;
-      if (downSpeed != 0 || upSpeed != 0) notifyListeners();
-    });
+    _startTrafficLoop();
   }
 
   void stopLoops() {
     _pollTimer?.cancel();
     _pollTimer = null;
+    _stopTrafficLoop();
+  }
+
+  void _startTrafficLoop() {
+    if (_trafficTimer != null) return;
+    _trafficTimer = Timer.periodic(const Duration(milliseconds: 1200), (_) {
+      downSpeed = TelemetryService.lastDown;
+      upSpeed = TelemetryService.lastUp;
+      traffic.value = TrafficSample(downSpeed, upSpeed);
+    });
+  }
+
+  void _stopTrafficLoop() {
     _trafficTimer?.cancel();
     _trafficTimer = null;
+    downSpeed = 0;
+    upSpeed = 0;
+    if (traffic.value.down != 0 || traffic.value.up != 0) {
+      traffic.value = TrafficSample.zero;
+    }
+  }
+
+  /// اگر موتور جواب ندهد، وضعیت «در حال اتصال» برای همیشه گیر نمی‌کند و
+  /// کاربر می‌تواند دوباره تلاش کند. ۱۵۰ ثانیه بیشترین زمان لازم برای
+  /// مسیر عادی است (۶۰s مجوز + ۳۰s استارت + ۳۰s انتظار اتصال).
+  void _armConnectWatchdog() {
+    _connectWatchdog?.cancel();
+    _connectWatchdog = Timer(const Duration(seconds: 150), () {
+      if (!_connecting) return;
+      _cancelConnect = true;
+      _connecting = false;
+      _connected = false;
+      _active = null;
+      _setStatus(
+          _t('اتصال خیلی طول کشید — دوباره تلاش کن',
+              'Connection took too long — try again'),
+          st: ConnStage.failed);
+      unawaited(disconnectAll());
+    });
+  }
+
+  void _disarmConnectWatchdog() {
+    _connectWatchdog?.cancel();
+    _connectWatchdog = null;
   }
 
   void _setStatus(String s, {ConnStage? st}) {
     statusText = s;
     if (st != null) stage = st;
+    if (st == ConnStage.connected ||
+        st == ConnStage.failed ||
+        st == ConnStage.idle) {
+      _disarmConnectWatchdog();
+    }
     AppLog.i('CONN', '[$st] $s');
     notifyListeners();
   }
@@ -192,6 +249,8 @@ class ConnectionController extends ChangeNotifier {
     HomeWidgetService.setCountryFlag('');
     _connected = false;
     _connecting = false;
+    _disarmConnectWatchdog();
+    _stopTrafficLoop();
     _setStatus(status, st: ConnStage.idle);
     if (wasConnected) {
       debugPrint('[Conn] disconnected (wasConnected=true)');
@@ -301,6 +360,7 @@ class ConnectionController extends ChangeNotifier {
     }
     _cancelConnect = false;
     _connecting = true;
+    _armConnectWatchdog();
     livePing = null;
     attemptLabel = null;
     attemptTarget = null;
@@ -312,7 +372,12 @@ class ConnectionController extends ChangeNotifier {
     _setStatus(
         _t('قطع اتصال قبلی...', 'Disconnecting previous...'),
         st: ConnStage.connecting);
-    await _disconnectAllSessionsForNewConnect();
+    // اگر یکی از هسته‌های قبلی هنگام بستن جواب ندهد، اتصال جدید نباید تا
+    // ابد پشت آن منتظر بماند.
+    try {
+      await _disconnectAllSessionsForNewConnect()
+          .timeout(const Duration(seconds: 25));
+    } catch (_) {}
     _setStatus(_t('در حال اتصال...', 'Connecting...'),
         st: ConnStage.connecting);
 
@@ -382,6 +447,7 @@ class ConnectionController extends ChangeNotifier {
         await prefs.setString('last_active_server_id_v1', selected.id);
         HomeWidgetService.setConnectedStart(DateTime.now());
         _startWidgetTimerRefresh();
+        startLoops();
       }
       _connected = ok;
       _active = ok ? selected : null;
@@ -413,6 +479,7 @@ class ConnectionController extends ChangeNotifier {
       return false;
     } finally {
       _connectingServer = null;
+      _disarmConnectWatchdog();
       notifyListeners();
     }
   }
@@ -600,6 +667,7 @@ class ConnectionController extends ChangeNotifier {
         _lastConnectTime = DateTime.now();
         HomeWidgetService.setConnectedStart(DateTime.now());
         _startWidgetTimerRefresh();
+        startLoops();
         _setStatus(_t('متصل — Lantern', 'Connected — Lantern'),
             st: ConnStage.connected);
       } else {
@@ -660,6 +728,7 @@ class ConnectionController extends ChangeNotifier {
         _lastConnectTime = DateTime.now();
         HomeWidgetService.setConnectedStart(DateTime.now());
         _startWidgetTimerRefresh();
+        startLoops();
         _setStatus(_t('متصل — Geph', 'Connected — Geph'),
             st: ConnStage.connected);
       } else {
@@ -856,6 +925,7 @@ class ConnectionController extends ChangeNotifier {
             _lastConnectTime = DateTime.now();
             HomeWidgetService.setConnectedStart(DateTime.now());
             _startWidgetTimerRefresh();
+            startLoops();
             _setStatus(_t('متصل — Tor', 'Connected — Tor'),
                 st: ConnStage.connected);
             ConnectionLogService.logConnect('Tor ($mode)');
@@ -925,14 +995,14 @@ class ConnectionController extends ChangeNotifier {
       _setStatus(_t('در حال قطع...', 'Disconnecting...'),
           st: ConnStage.connecting);
       try {
-        await disconnectAll();
+        await disconnectAll().timeout(const Duration(seconds: 20));
       } catch (_) {}
       _markDisconnected(_t('آماده', 'Ready'));
       return;
     }
     // هیچ session فعالی نیست — همه‌چیز را برای اطمینان قطع کن.
     try {
-      await disconnectAll();
+      await disconnectAll().timeout(const Duration(seconds: 20));
     } catch (_) {}
     _markDisconnected(_t('آماده', 'Ready'));
   }

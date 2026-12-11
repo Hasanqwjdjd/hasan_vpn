@@ -154,7 +154,17 @@ class _TransportScreenState extends State<TransportScreen> {
         return;
       }
     }
-    await c.connectTransport(widget.transport);
+    try {
+      await c.connectTransport(widget.transport);
+    } catch (e) {
+      // اگر موتور خطا داد، دکمه نباید برای همیشه «در حال اتصال» بماند.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(_t('خطا در اتصال', 'Connect error') + ' · $e')),
+        );
+      }
+    }
   }
 
   @override

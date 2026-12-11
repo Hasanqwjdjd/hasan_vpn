@@ -300,7 +300,9 @@ class GlassDock extends StatelessWidget {
         padding: const EdgeInsets.only(left: 14, right: 14, bottom: 10),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: FrostedGlass(
+          // داک روی صفحه‌خانه هر فریم دیده می‌شود؛ بلور backdrop اینجا
+          // گران بود و روی صفحه‌های کم‌رمق لگ می‌ساخت.
+          child: GlassPlate(
             borderRadius: BorderRadius.circular(30),
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
             child: Row(

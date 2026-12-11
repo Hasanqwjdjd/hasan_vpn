@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/back_nav.dart';
 import '../fx/fx.dart';
 import '../theme/ios_palette.dart';
 
@@ -137,11 +138,13 @@ class _IosScreenState extends State<IosScreen> {
                 child: Container(
                   color: IosPal.of(context).glassTint.withValues(alpha: 0.55),
                   child: NavigationToolbar(
-                    leading: widget.onBack != null
-                        ? _BackButton(
-                            label: widget.backLabel,
-                            onTap: widget.onBack)
-                        : null,
+                    // همیشه دکمهٔ بازگشت: اگر صفحه مسیر روی روت باشد pop
+                    // می‌شود، وگرنه تب بسته می‌شود. قبلاً صفحه‌هایی که
+                    // onBack پاس نمی‌دادند (مثلاً لیست سرورها) هیچ راه
+                    // بازگشتی نداشتند.
+                    leading: _BackButton(
+                        label: widget.backLabel,
+                        onTap: () => AppNav.back(context)),
                     middle: (widget.title ?? '').isEmpty
                         ? null
                         : Text(
@@ -221,9 +224,11 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: FrostedGlass(
+      // بدون BackdropFilter: این کارت داخل ShaderMask (FadingEdges) است و
+      // BackdropFilter زیر ShaderMask روی بعضی GPUها صفحه را سیاه می‌کند؛
+      // علاوه بر آن هر فریم یک بلور تمام‌عرض هزینه داشت.
+      child: GlassPlate(
         borderRadius: BorderRadius.circular(IosRadius.card),
-        blur: 16,
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[

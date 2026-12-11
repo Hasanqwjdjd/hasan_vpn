@@ -93,22 +93,33 @@ class _LiveMonitorScreenState extends State<LiveMonitorScreen> {
             ],
           ),
           const SizedBox(height: 10),
+          // مقدار (مثلاً «arm64 27») و یکا در ستون باریک کارت روی گوشی‌های
+          // کوچک سرریز می‌کردند؛ Flexible + FittedBox آن را در عرض کارت
+          // نگه می‌دارد.
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(value,
-                  style: TextStyle(
-                      color: AppColors.fg(context),
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700)),
-              const SizedBox(width: 4),
-              if (unit.isNotEmpty)
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(value,
+                      maxLines: 1,
+                      style: TextStyle(
+                          color: AppColors.fg(context),
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700)),
+                ),
+              ),
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 4),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3),
                   child: Text(unit,
                       style: TextStyle(
                           color: AppColors.muted2(context), fontSize: 11)),
                 ),
+              ],
             ],
           ),
         ],

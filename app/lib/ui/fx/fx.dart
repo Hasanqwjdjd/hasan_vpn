@@ -1,9 +1,8 @@
-import 'dart:async';
-
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../theme/ios_palette.dart';
 
@@ -216,22 +215,30 @@ class DriftingLights extends StatefulWidget {
   State<DriftingLights> createState() => _DriftingLightsState();
 }
 
-class _DriftingLightsState extends State<DriftingLights> {
-  late Timer _timer;
+class _DriftingLightsState extends State<DriftingLights>
+    with SingleTickerProviderStateMixin {
+  // قبلاً یک Timer.periodic همیشه (حتی در پس‌زمینه و صفحهٔ پنهان) هر ۶۶ms
+  // setState می‌زد. Ticker خودش با TickerMode و توقف فریم‌ها در پس‌زمینه
+  // خاموش می‌شود، پس باتری و CPU هدر نمی‌رود.
+  late final Ticker _ticker = createTicker(_onTick);
+  Duration _last = Duration.zero;
   double _t = 0;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(widget.interval, (_) {
-      if (!mounted) return;
-      setState(() => _t += 0.055);
-    });
+    _ticker.start();
+  }
+
+  void _onTick(Duration elapsed) {
+    if (elapsed - _last < widget.interval) return;
+    _last = elapsed;
+    setState(() => _t += 0.055);
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _ticker.dispose();
     super.dispose();
   }
 

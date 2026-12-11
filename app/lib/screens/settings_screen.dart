@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../app/back_nav.dart';
 import 'log_viewer_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -297,6 +298,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.bg(context),
         elevation: 0,
+        // تنظیمات یک تب است، نه مسیر push؛ بدون این، دکمهٔ بازگشت
+        // وجود نداشت و کاربر فقط با کلید سیستم می‌توانست برگردد.
+        leading: BackButton(onPressed: () => AppNav.back(context)),
         iconTheme: IconThemeData(color: AppColors.fg(context)),
         title: Text(_t('تنظیمات', 'Settings'),
             style: TextStyle(color: AppColors.fg(context))),

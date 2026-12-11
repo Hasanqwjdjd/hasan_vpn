@@ -173,6 +173,7 @@ class V2RayEngine {
           }
         } else if (state.contains('connected')) {
           _connected = true;
+          _ensureOsRefreshTimer();
           _pushTelemetry(status);
         }
       } catch (_) {}
@@ -200,18 +201,28 @@ class V2RayEngine {
     if (_initialized) return;
     try {
       await TelemetryService.load();
-      await _engine.initializeVless(
+      // بدون timeout، اگر این فراخوانی بومی هیچ‌وقت برنگردد، همهٔ اتصال‌ها
+      // تا ابد منتظر می‌مانند و صفحه روی «در حال اتصال» قفل می‌شود.
+      final dynamic initCall = _engine.initializeVless(
         notificationIconResourceType: 'mipmap',
         notificationIconResourceName: 'ic_launcher',
       );
+      await Future<void>.value(initCall)
+          .timeout(const Duration(seconds: 20));
     } catch (e) {
       debugPrint('V2Ray init error: $e');
     }
     _initialized = true;
     // 0001: reconcile Dart flag with OS after cold start / process restart.
     await refreshOsConnectionState();
-    _osRefreshTimer?.cancel();
+  }
+
+  /// حلقهٔ هم‌ترازی با OS فقط بعد از یک اتصال واقعی روشن می‌شود؛ قبلاً با
+  /// `init()` همیشه اجرا می‌شد و در حالت قطع هم هر ۱۰s بیدار می‌شد.
+  static void _ensureOsRefreshTimer() {
+    if (_osRefreshTimer != null) return;
     _osRefreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!_connected) return;
       unawaited(refreshOsConnectionState());
     });
   }
@@ -255,7 +266,11 @@ class V2RayEngine {
   static Future<bool> requestPermission() async {
     try {
       await init();
-      final allowed = await _engine.requestPermission();
+      // دیالوگ مجوز VPN می‌تواند هرگز جواب ندهد (مثلاً وقتی یک VPN دیگر
+      // فعال است)؛ بدون timeout کل اتصال روی همین await گیر می‌کرد.
+      final dynamic permCall = _engine.requestPermission();
+      final allowed = await Future<bool>.value(permCall)
+          .timeout(const Duration(seconds: 60), onTimeout: () => false);
       if (!allowed) lastError = 'VPN permission denied';
       return allowed;
     } catch (e) {
@@ -1285,12 +1300,14 @@ class V2RayEngine {
       if (blockedApps != null && blockedApps.isNotEmpty) {
         try {
           final dynamic engine = _engine;
-          await engine.startVless(
+          final dynamic call = engine.startVless(
             remark: remark,
             config: config,
             proxyOnly: proxyOnly,
             blockedApps: blockedApps,
           );
+          await Future<void>.value(call)
+              .timeout(const Duration(seconds: 30));
         } on NoSuchMethodError {
           debugPrint('flutter_vless: blockedApps is not supported');
           blockedAppsSupported = false;
@@ -1299,20 +1316,31 @@ class V2RayEngine {
                 'blockedApps to avoid a routing loop.';
             return false;
           }
-          await _engine.startVless(
+          final dynamic call = _engine.startVless(
             remark: remark,
             config: config,
             proxyOnly: proxyOnly,
           );
+          await Future<void>.value(call)
+              .timeout(const Duration(seconds: 30));
         }
       } else {
-        await _engine.startVless(
+        final dynamic call = _engine.startVless(
           remark: remark,
           config: config,
           proxyOnly: proxyOnly,
         );
+        await Future<void>.value(call).timeout(const Duration(seconds: 30));
       }
       return true;
+    } on TimeoutException {
+      // هستهٔ بومی جواب نداد — به‌جای گیر کردن همیشگی روی «در حال اتصال»،
+      // پیام روشن به کاربر نشان می‌دهیم.
+      lastError = 'VPN service did not respond (timeout)';
+      debugPrint('V2Ray start timeout');
+      // ignore: unawaited_futures
+      ConnectionLogService.logError('TRACE', 'V2Ray._startOnce TIMEOUT');
+      return false;
     } catch (e) {
       lastError = e.toString();
       debugPrint('V2Ray start error: $e');
@@ -1336,7 +1364,9 @@ class V2RayEngine {
 
       // تونل قبلی (اگر مانده) یک‌بار بسته می‌شود.
       try {
-        await _engine.stopVless();
+        final dynamic stopCall = _engine.stopVless();
+        await Future<void>.value(stopCall)
+            .timeout(const Duration(seconds: 6));
       } catch (_) {}
       await Future<void>.delayed(const Duration(milliseconds: 700));
 
@@ -1349,7 +1379,9 @@ class V2RayEngine {
       }
 
       if (!proxyOnly) {
-        final allowed = await _engine.requestPermission();
+        final dynamic permCall = _engine.requestPermission();
+        final bool allowed = await Future<bool>.value(permCall)
+            .timeout(const Duration(seconds: 60), onTimeout: () => false);
         if (!allowed) {
           lastError = 'VPN permission denied';
           return false;
@@ -1401,6 +1433,7 @@ class V2RayEngine {
 
       _connected = true;
       _current = server;
+      _ensureOsRefreshTimer();
       _notifyWidgetsStateChanged();
       return true;
     } catch (e) {
@@ -1467,7 +1500,8 @@ class V2RayEngine {
     } catch (_) {}
 
     try {
-      await _engine.stopVless();
+      final dynamic stopCall = _engine.stopVless();
+      await Future<void>.value(stopCall).timeout(const Duration(seconds: 6));
     } catch (_) {}
     unawaited(DnsAutoRetestService.instance.stop());
     _connected = false;
