@@ -22,6 +22,7 @@ import '../screens/widgetstudio_screen.dart';
 import '../screens/add_config_screen.dart';
 import '../screens/subscriptions_screen.dart';
 import '../screens/wg_screen.dart';
+import '../screens/mini_app_screen.dart';
 
 /// رجیستری مقصدهای صفحه‌خانه — پورت `ui/home/HomeDestinations.kt`.
 /// هر فاز تایل‌های جدید را اینجا اضافه می‌کند؛ فقط مقصدهایی که
@@ -201,6 +202,14 @@ final List<Destination> kDestinations = [
   ),
   // مدیریت اشتراک‌ها — با مهاجرت پوسته به این رجیستری، این صفحه باید یک
   // مقصد داشت وگرنه افزودن/حذف اشتراک از برنامه حذف می‌شد.
+
+  Destination(
+    id: 'miniapp',
+    stringKey: 'home_miniapp',
+    art: const TileArt.glyph(Icons.apps),
+    tint: Ios.tileIndigo,
+    builder: (_) => const MiniAppScreen(),
+  ),
   Destination(
     id: 'subscriptions',
     stringKey: 'subscriptions',
@@ -240,4 +249,5 @@ const List<String> kBoardDefault = [
   'game',
   'store',
   'widgetstudio',
+  'miniapp',
 ];
