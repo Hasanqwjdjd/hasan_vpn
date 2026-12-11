@@ -130,7 +130,7 @@ class _MiniAppScreenState extends State<MiniAppScreen> {
             'لینک مینی‌اپ (مثل t.me/bot/app) را وارد کنید.',
             'Enter a Mini App link (e.g. t.me/bot/app).',
           ),
-          style: TextStyle(color: pal.secondaryLabel, fontSize: 13),
+          style: TextStyle(color: pal.textMuted, fontSize: 13),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -141,7 +141,7 @@ class _MiniAppScreenState extends State<MiniAppScreen> {
           decoration: InputDecoration(
             hintText: 'https://t.me/...',
             filled: true,
-            fillColor: pal.groupedBackground,
+            fillColor: pal.surface,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
@@ -179,7 +179,7 @@ class _MiniAppScreenState extends State<MiniAppScreen> {
         const SizedBox(height: 16),
         Text(
           _t('علاقه‌مندی‌ها', 'Favorites'),
-          style: TextStyle(fontWeight: FontWeight.w600, color: pal.label, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         ),
         const SizedBox(height: 8),
         if (_loading)
@@ -192,7 +192,7 @@ class _MiniAppScreenState extends State<MiniAppScreen> {
             padding: const EdgeInsets.symmetric(vertical: 20),
             child: Text(
               _t('هنوز چیزی ذخیره نشده', 'No favorites yet'),
-              style: TextStyle(color: pal.secondaryLabel),
+              style: TextStyle(color: pal.textMuted),
             ),
           )
         else
@@ -226,7 +226,7 @@ class _MiniAppScreenState extends State<MiniAppScreen> {
             'نکته: حالت داخل برنامه فقط برای مینی‌اپ‌های ساده کار می‌کند. برای بقیه از باز در تلگرام استفاده کنید.',
             'Note: In-app mode only works for simple Mini Apps. Use Open in Telegram for the rest.',
           ),
-          style: TextStyle(color: pal.secondaryLabel, fontSize: 12),
+          style: TextStyle(color: pal.textMuted, fontSize: 12),
         ),
       ],
     );
