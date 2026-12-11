@@ -19,6 +19,7 @@ dependencies:
   cryptography: ^2.7.0
   shared_preferences: ^2.2.2
   url_launcher: ^6.2.4
+  webview_flutter: ^4.7.0
   package_info_plus: ^8.0.0
   mobile_scanner: ^5.2.3
   qr_flutter: ^4.1.0
