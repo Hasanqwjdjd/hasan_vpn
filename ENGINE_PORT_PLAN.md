@@ -25,7 +25,7 @@ QR، مسیریابی، گیم بوستر، استور، ویجت، پشتیبا
 | ۶ | Proton VPN | ۶ فایل | مسدود: ورود به حساب پروتون کوکی `AUTH-<UID>` می‌دهد که از WebView دارت خواندنی نیست؛ پوشهٔ اندروید اپ هم در این مخزن نیست تا پل بومی اضافه شود. موتور API و ساخت کانفیگ WireGuard نوشته نشد چون بدون کوکی کار نمی‌کند. | متوسط |
 | ۷ | Windscribe | ۱۰ فایل | مسدود: به کتابخانهٔ native `WSNet` (سرور API و امضای درخواست‌ها) نیاز دارد و در پوشه نیست. | متوسط |
 | ۸ | Telegram Proxy ✅ | ۱۷ فایل | انجام شد: `cf_api.dart` (حساب، زیردامنه، گذاشتن اسکریپت، مسیر workers.dev، حذف) + `cf_accounts.dart` (ذخیرهٔ توکن روی گوشی) + `tg_proxy.dart` (سکرت، لینک `tg://webproxy`، استقرار) + `tg_proxy_screen.dart` + ورکر از `assets/tgproxy_worker.js` (همان اسکریپت MLM) + مقصد `tgproxy` + ۵ تست. اجرای واقعی استقرار روی حساب کلادفلر تست نشده است. | متوسط |
-| ۹ | GitHub Tunnel | ۸ فایل | استقرار ورکر/اکشن روی حساب کاربر. | متوسط |
+| ۹ | GitHub Tunnel ✅ | ۸ فایل | انجام شد: `github_tunnel.dart` (ساخت مخزن، گذاشتن فایل‌های runner، dispatch workflow، انتظار session.json، باز کردن sealed session با X25519+HKDF+AES-GCM، ساخت کانفیگ Xray) + `gh_tunnel_screen.dart` + assets `assets/gt/` + مقصد `ghtunnel` + ۳ تست. اجرا واقعی تست نشده است. | متوسط |
 | ۱۰ | MAE | ۲۶ فایل | موتور سیاست در Dart + خروجی روی ورکر کلادفلر. | زیاد |
 | ۱۱ | Config Studio | ۴۲ فایل | استقرار ورکر + پنل مدیریت کاربر و حجم. | زیاد |
 | ۱۲ | OpenVPN | ۱۶ فایل | کتابخانهٔ native OpenVPN (آماده نیست). | زیاد |

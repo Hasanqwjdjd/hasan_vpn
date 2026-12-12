@@ -45,7 +45,7 @@
 | **Config Studio** | ۴۲ فایل | ندارد | **کم است** |
 | **Cloudflare Doctor** | ۲۵ فایل | دارد (افزوده شد) | آزمون DNS/TCP/TLS/HTTP/DoH/QUIC روی خط کاربر، دسته‌بندی مانع و گزارش — تست واحد دارد |
 | **Scout (سنجش همهٔ روش‌ها)** | ۳۳ فایل | دارد (گام ۱) | سنجش خط (DNS، IPv4/IPv6، UDP، TLS، سرعت) + قاعده و امتیاز روش‌ها — تست واحد دارد؛ تست موتورها روی خط هنوز نیست |
-| **GitHub Tunnel** | ۸ فایل | ندارد | **کم است** |
+| **GitHub Tunnel** | ۸ فایل | `github_tunnel.dart`، `gh_tunnel_screen.dart`، assets `gt/`، ۳ تست | کم است (اجرا واقعی تست نشده) |
 | **Telegram Proxy** | ۱۷ فایل | `cf_api.dart`، `cf_accounts.dart`، `tg_proxy.dart`، `tg_proxy_screen.dart`، ورکر `assets/tgproxy_worker.js`، ۵ تست | کم است (استقرار واقعی تست نشده) |
 | **MITM / دامین‌فرانتینگ بدون سرور** | دارد | ندارد | **کم است** |
 | **اشتراک در شبکهٔ محلی (LAN)** | دارد | ندارد | **کم است** |

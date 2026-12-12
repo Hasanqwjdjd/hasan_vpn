@@ -28,6 +28,7 @@ import '../screens/npv_screen.dart';
 import '../screens/doctor_screen.dart';
 import '../screens/scout_screen.dart';
 import '../screens/fenix_screen.dart';
+import '../screens/gh_tunnel_screen.dart';
 import '../screens/tg_proxy_screen.dart';
 
 /// رجیستری مقصدهای صفحه‌خانه — پورت `ui/home/HomeDestinations.kt`.
@@ -156,6 +157,13 @@ final List<Destination> kDestinations = [
     art: const TileArt.glyph(Icons.local_fire_department_outlined),
     tint: Ios.tileOrange,
     builder: (_) => const FenixScreen(),
+  ),
+  Destination(
+    id: 'ghtunnel',
+    stringKey: 'home_ghtunnel',
+    art: const TileArt.glyph(Icons.cloud_outlined),
+    tint: Ios.tileGray,
+    builder: (_) => const GhTunnelScreen(),
   ),
   Destination(
     id: 'tgproxy',

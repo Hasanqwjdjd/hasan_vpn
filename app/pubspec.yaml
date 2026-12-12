@@ -46,6 +46,7 @@ flutter:
   assets:
     - assets/tiles/
     - assets/tgproxy_worker.js
+    - assets/gt/
   fonts:
     - family: IRANSansX
       fonts:
