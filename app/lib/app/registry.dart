@@ -26,6 +26,7 @@ import '../screens/mini_app_screen.dart';
 import '../screens/outline_screen.dart';
 import '../screens/npv_screen.dart';
 import '../screens/doctor_screen.dart';
+import '../screens/scout_screen.dart';
 
 /// رجیستری مقصدهای صفحه‌خانه — پورت `ui/home/HomeDestinations.kt`.
 /// هر فاز تایل‌های جدید را اینجا اضافه می‌کند؛ فقط مقصدهایی که
@@ -139,6 +140,13 @@ final List<Destination> kDestinations = [
     art: const TileArt.glyph(Icons.medical_services_outlined),
     tint: Ios.tileRed,
     builder: (_) => const DoctorScreen(),
+  ),
+  Destination(
+    id: 'scout',
+    stringKey: 'home_scout',
+    art: const TileArt.glyph(Icons.travel_explore),
+    tint: Ios.tilePurple,
+    builder: (_) => const ScoutScreen(),
   ),
   Destination(
     id: 'psiphon',
@@ -264,6 +272,7 @@ const List<String> kBoardDefault = [
   'outline',
   'npv',
   'doctor',
+  'scout',
   'warp_on_warp',
   'warp',
   'psiphon',
