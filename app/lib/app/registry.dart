@@ -28,6 +28,7 @@ import '../screens/npv_screen.dart';
 import '../screens/doctor_screen.dart';
 import '../screens/scout_screen.dart';
 import '../screens/fenix_screen.dart';
+import '../screens/tg_proxy_screen.dart';
 
 /// رجیستری مقصدهای صفحه‌خانه — پورت `ui/home/HomeDestinations.kt`.
 /// هر فاز تایل‌های جدید را اینجا اضافه می‌کند؛ فقط مقصدهایی که
@@ -157,6 +158,13 @@ final List<Destination> kDestinations = [
     builder: (_) => const FenixScreen(),
   ),
   Destination(
+    id: 'tgproxy',
+    stringKey: 'home_tgproxy',
+    art: const TileArt.glyph(Icons.send_outlined),
+    tint: Ios.tileBlue,
+    builder: (_) => const TgProxyScreen(),
+  ),
+  Destination(
     id: 'psiphon',
     stringKey: 'home_psiphon',
     art: const TileArt.png('$_assets/ic_app_psiphon.png'),
@@ -282,6 +290,7 @@ const List<String> kBoardDefault = [
   'doctor',
   'scout',
   'fenix',
+  'tgproxy',
   'warp_on_warp',
   'warp',
   'psiphon',

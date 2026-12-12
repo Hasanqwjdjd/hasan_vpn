@@ -45,6 +45,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/tiles/
+    - assets/tgproxy_worker.js
   fonts:
     - family: IRANSansX
       fonts:
