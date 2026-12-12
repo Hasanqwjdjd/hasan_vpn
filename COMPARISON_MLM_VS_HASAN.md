@@ -38,7 +38,7 @@
 | **Windscribe** | ۱۰ فایل | ندارد | **کم است** |
 | **Outline** | ۹ فایل | دارد (افزوده شد) | کلید `ss://` و `ssconf://`، صفحه و اتصال روی Xray — تست واحد دارد |
 | **OpenVPN** | دارد | ندارد | **کم است** |
-| **NPV** | ۲ فایل | ندارد | **کم است** |
+| **NPV** | ۲ فایل | دارد (افزوده شد) | لینک‌های استاندارد روی Xray، کتابخانه و تست تاخیر — تست واحد دارد |
 | **VPngate** | ۱۱ فایل | ندارد | **کم است** |
 | **URnetwork** | دارد | ندارد | **کم است** |
 | **MAE (موتور تطبیقی)** | ۲۶ فایل | ندارد | **کم است** |
@@ -59,7 +59,8 @@
 | # | بخش | وضعیت |
 |---|---|---|
 | ۱ | Outline | انجام شد: `services/outline_key.dart`، `screens/outline_screen.dart`، اصلاح پارس `ss://` در `link_parser.dart`، ۱۰ تست واحد |
-| ۲ تا ۱۷ | NPV، Doctor، Scout، FENIX، Proton، Windscribe، Telegram Proxy، GitHub Tunnel، MAE، Config Studio، OpenVPN، Amnezia، VPngate، URnetwork، LAN، گره | انجام نشده |
+| ۲ | NPV | انجام شد: `services/npv_library.dart` (کتابخانهٔ لینک، حذف تکراری، مرتب‌سازی بر پایهٔ تاخیر) و `screens/npv_screen.dart` (افزودن، تست همه، اتصال روی هستهٔ Xray)، ۱۳ تست واحد. فایل `.npvt` پورت نشد. |
+| ۳ تا ۱۷ | Doctor، Scout، FENIX، Proton، Windscribe، Telegram Proxy، GitHub Tunnel، MAE، Config Studio، OpenVPN، Amnezia، VPngate، URnetwork، LAN، گره | انجام نشده |
 
 موتورهای ۲ تا ۱۱ به کد و سرویس بیرونی نیاز دارند و موتورهای ۱۲ تا ۱۵ به
 کتابخانهٔ native (که در مخزن MLM نیست). گره یک فورک کامل تلگرام است.

@@ -24,6 +24,7 @@ import '../screens/subscriptions_screen.dart';
 import '../screens/wg_screen.dart';
 import '../screens/mini_app_screen.dart';
 import '../screens/outline_screen.dart';
+import '../screens/npv_screen.dart';
 
 /// رجیستری مقصدهای صفحه‌خانه — پورت `ui/home/HomeDestinations.kt`.
 /// هر فاز تایل‌های جدید را اینجا اضافه می‌کند؛ فقط مقصدهایی که
@@ -123,6 +124,13 @@ final List<Destination> kDestinations = [
     art: const TileArt.glyph(Icons.vpn_key_outlined),
     tint: Ios.tileIndigo,
     builder: (_) => const OutlineScreen(),
+  ),
+  Destination(
+    id: 'npv',
+    stringKey: 'home_npv',
+    art: const TileArt.glyph(Icons.swap_vert_circle_outlined),
+    tint: Ios.tileOrange,
+    builder: (_) => const NpvScreen(),
   ),
   Destination(
     id: 'psiphon',
@@ -246,6 +254,7 @@ const List<String> kBoardDefault = [
   'masque',
   'wireguard',
   'outline',
+  'npv',
   'warp_on_warp',
   'warp',
   'psiphon',
