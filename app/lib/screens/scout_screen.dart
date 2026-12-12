@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/servers.dart';
 import '../l10n/s.dart';
+import '../services/scout_methods.dart';
 import '../services/scout_rules.dart';
 import '../services/scout_run.dart';
 import '../ui/kit/ios_kit.dart';
@@ -17,18 +19,59 @@ class ScoutScreen extends StatefulWidget {
 
 class _ScoutScreenState extends State<ScoutScreen> {
   final ScoutRun _engine = ScoutRun.instance;
+  final ServerRepository _repo = ServerRepository.instance;
+  List<ScoutConfigRow> _rows = const [];
+  List<ScoutScoreResult> _scores = const [];
+  bool _testing = false;
 
   @override
   void initState() {
     super.initState();
     _engine.addListener(_onChange);
+    _repo.addListener(_onChange);
     _engine.load();
+    _rows = scoutRowsFromServers(_repo.servers);
   }
 
   @override
   void dispose() {
     _engine.removeListener(_onChange);
+    _repo.removeListener(_onChange);
     super.dispose();
+  }
+
+  Future<void> _testConfigs() async {
+    if (_testing) return;
+    setState(() => _testing = true);
+    try {
+      final servers = _repo.servers.take(30).toList();
+      final rows = <ScoutConfigRow>[];
+      for (final server in servers) {
+        if (!mounted) return;
+        await _repo.testOne(server);
+        rows.add(ScoutConfigRow(
+          id: server.id,
+          label: server.displayName,
+          protocol: server.protocol.name,
+          ping: server.ping,
+        ));
+        if (!mounted) return;
+        setState(() => _rows = [...rows]);
+      }
+      setState(() {
+        _rows = rows;
+        _scores = scoutScoreConfigs(scoutVariantsFromPings(rows));
+      });
+    } finally {
+      if (mounted) setState(() => _testing = false);
+    }
+  }
+
+  double? _scoreOf(String id) {
+    for (final score in _scores) {
+      if (score.id == id) return score.total;
+    }
+    return null;
   }
 
   void _onChange() {
@@ -171,6 +214,45 @@ class _ScoutScreenState extends State<ScoutScreen> {
             ),
           ],
         ),
+        SettingsSectionHeader(_t(
+            '${_repo.servers.length} کانفیگ', '${_repo.servers.length} configs')),
+        SettingsGroup(
+          children: [
+            SettingsActionRow(
+              icon: Icons.network_check,
+              iconColor: pal.green,
+              title: _t('تست کانفیگ‌ها', 'Test the configs'),
+              busy: _testing,
+              onTap: _testing || _repo.servers.isEmpty ? null : _testConfigs,
+            ),
+          ],
+        ),
+        if (_repo.servers.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              _t('هنوز کانفیگی ذخیره نشده است.',
+                  'No config is saved yet.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: pal.textMuted, fontSize: 13),
+            ),
+          )
+        else
+          SettingsGroup(
+            children: [
+              for (final row in [..._rows]..sort((a, b) => (a.ping ?? 1 << 30)
+                  .compareTo(b.ping ?? 1 << 30)))
+                SettingsRow(
+                  chevron: false,
+                  title: row.label,
+                  value: row.ping == null
+                      ? _t('تست نشده', 'not tested')
+                      : (row.ping! > 0
+                          ? '${row.ping} ms · ${(_scoreOf(row.id) ?? 0).round()}'
+                          : _t('بی‌پاسخ', 'no answer')),
+                ),
+            ],
+          ),
         const SizedBox(height: 24),
       ],
     );
