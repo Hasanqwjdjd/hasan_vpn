@@ -23,6 +23,7 @@ import '../screens/add_config_screen.dart';
 import '../screens/subscriptions_screen.dart';
 import '../screens/wg_screen.dart';
 import '../screens/mini_app_screen.dart';
+import '../screens/outline_screen.dart';
 
 /// رجیستری مقصدهای صفحه‌خانه — پورت `ui/home/HomeDestinations.kt`.
 /// هر فاز تایل‌های جدید را اینجا اضافه می‌کند؛ فقط مقصدهایی که
@@ -115,6 +116,13 @@ final List<Destination> kDestinations = [
     art: const TileArt.svg('$_assets/ic_app_warp.svg'),
     tint: Ios.tileTeal,
     builder: (_) => const TransportScreen(transport: TransportId.warp),
+  ),
+  Destination(
+    id: 'outline',
+    stringKey: 'home_outline',
+    art: const TileArt.glyph(Icons.vpn_key_outlined),
+    tint: Ios.tileIndigo,
+    builder: (_) => const OutlineScreen(),
   ),
   Destination(
     id: 'psiphon',
@@ -237,6 +245,7 @@ const List<String> kDockIds = ['scanner', 'nodes', 'settings', 'cloud'];
 const List<String> kBoardDefault = [
   'masque',
   'wireguard',
+  'outline',
   'warp_on_warp',
   'warp',
   'psiphon',

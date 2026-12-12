@@ -36,7 +36,7 @@
 | **FENIX (VPN فایرفاکس)** | ۹ فایل | ندارد | **کم است** |
 | **Proton VPN** | ۶ فایل | ندارد | **کم است** |
 | **Windscribe** | ۱۰ فایل | ندارد | **کم است** |
-| **Outline** | ۹ فایل | ندارد | **کم است** |
+| **Outline** | ۹ فایل | دارد (افزوده شد) | کلید `ss://` و `ssconf://`، صفحه و اتصال روی Xray — تست واحد دارد |
 | **OpenVPN** | دارد | ندارد | **کم است** |
 | **NPV** | ۲ فایل | ندارد | **کم است** |
 | **VPngate** | ۱۱ فایل | ندارد | **کم است** |
@@ -53,6 +53,16 @@
 
 برچسب‌های چند بخش (MAE، Config Studio، Doctor، OpenVPN، GitHub Tunnel) در فایل
 رشته‌های Hasan هست، ولی کد و صفحه‌ای پشتشان نیست.
+
+## پیشرفت پورت
+
+| # | بخش | وضعیت |
+|---|---|---|
+| ۱ | Outline | انجام شد: `services/outline_key.dart`، `screens/outline_screen.dart`، اصلاح پارس `ss://` در `link_parser.dart`، ۱۰ تست واحد |
+| ۲ تا ۱۷ | NPV، Doctor، Scout، FENIX، Proton، Windscribe، Telegram Proxy، GitHub Tunnel، MAE، Config Studio، OpenVPN، Amnezia، VPngate، URnetwork، LAN، گره | انجام نشده |
+
+موتورهای ۲ تا ۱۱ به کد و سرویس بیرونی نیاز دارند و موتورهای ۱۲ تا ۱۵ به
+کتابخانهٔ native (که در مخزن MLM نیست). گره یک فورک کامل تلگرام است.
 
 ## دو راه واقع‌بینانه
 

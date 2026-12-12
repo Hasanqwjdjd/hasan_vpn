@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../models/server.dart';
+import 'outline_key.dart';
 import 'xray_json.dart';
 import 'warp_share_codec.dart';
 
@@ -461,46 +462,29 @@ class LinkParser {
 
   // ------------------------------------------------------------ shadowsocks
 
+  /// ss:// در سه فرمت (SIP002 / کلاسیک base64 / ساده) با OutlineKey خوانده
+  /// می‌شود؛ لینک ذخیره‌شده همیشه فرم استاندارد SIP002 است تا هستهٔ Xray
+  /// بتواند method و password را درست بخواند.
   static VpnServer? _parseShadowsocks(String link, String id) {
-    var main = link.substring(link.indexOf('://') + 3);
-    var name = 'Shadowsocks';
+    final key = OutlineKey.parseSs(link);
+    if (key == null) return null;
 
-    final hash = main.indexOf('#');
-    if (hash >= 0) {
-      name = _decode(main.substring(hash + 1));
-      main = main.substring(0, hash);
-    }
-
-    final query = main.indexOf('?');
-    if (query >= 0) main = main.substring(0, query);
-    while (main.endsWith('/')) {
-      main = main.substring(0, main.length - 1);
-    }
-
-    String hostPort;
-    final at = main.lastIndexOf('@');
-    if (at >= 0) {
-      hostPort = main.substring(at + 1);
-    } else {
-      final decoded = utf8.decode(_b64(main), allowMalformed: true);
-      final innerAt = decoded.lastIndexOf('@');
-      if (innerAt < 0) return null;
-      hostPort = decoded.substring(innerAt + 1);
-    }
-
-    final parsed = _parseHostPort(hostPort);
-    if (parsed == null) return null;
-
-    final cleanName = _cleanName(name, fallback: 'ss://${parsed.$1}');
+    final hasName = link.contains('#') &&
+        Uri.decodeComponent(
+                link.substring(link.indexOf('#') + 1).split('?').first)
+            .trim()
+            .isNotEmpty;
+    final cleanName =
+        _cleanName(hasName ? key.name : '', fallback: 'Shadowsocks · ${key.host}');
 
     return VpnServer(
       id: id,
       name: cleanName,
       flag: guessFlag(cleanName),
-      shareLink: link,
+      shareLink: key.toShareLink(),
       protocol: VpnProtocol.shadowsocks,
-      host: parsed.$1,
-      port: parsed.$2,
+      host: key.host,
+      port: key.port,
     );
   }
 
@@ -583,29 +567,6 @@ class LinkParser {
   }
 
   // ---------------------------------------------------------------- helpers
-
-  static (String, int)? _parseHostPort(String value) {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) return null;
-
-    if (trimmed.startsWith('[')) {
-      final close = trimmed.indexOf(']');
-      if (close <= 1) return null;
-      final host = trimmed.substring(1, close);
-      final rest = trimmed.substring(close + 1);
-      if (!rest.startsWith(':')) return (host, 443);
-      final port = int.tryParse(rest.substring(1));
-      return (host, _validPort(port) ? port! : 443);
-    }
-
-    final colon = trimmed.lastIndexOf(':');
-    if (colon <= 0 || colon == trimmed.length - 1) return (trimmed, 443);
-
-    final host = trimmed.substring(0, colon);
-    final port = int.tryParse(trimmed.substring(colon + 1));
-    if (!_validPort(port)) return (host, 443);
-    return (host, port!);
-  }
 
   static bool _validPort(int? port) =>
       port != null && port > 0 && port <= 65535;
