@@ -1,20 +1,24 @@
 import 'dart:async';
 
+import '../models/server.dart';
 import 'geph_service.dart';
 import 'lantern_service.dart';
+import 'psiphon_service.dart';
 import 'scout_rules.dart';
 import 'socks_probe.dart';
 import 'tor_service.dart';
+import 'v2ray_engine.dart';
 import 'warp_masque_service.dart';
 
 /// موتورهایی که Scout می‌تواند خودش بالا بیاورد و از داخلشان داده بفرستد.
-enum ScoutEngine { tor, warpMasque, lantern, geph }
+enum ScoutEngine { tor, warpMasque, lantern, geph, psiphon }
 
 String scoutEngineLabel(ScoutEngine e) => switch (e) {
       ScoutEngine.tor => 'Tor',
       ScoutEngine.warpMasque => 'WARP MASQUE',
       ScoutEngine.lantern => 'Lantern',
       ScoutEngine.geph => 'Geph',
+      ScoutEngine.psiphon => 'Psiphon',
     };
 
 const List<ScoutEngine> kScoutEngines = ScoutEngine.values;
@@ -76,6 +80,7 @@ Future<ScoutVariant> scoutTestEngine(
   ScoutEngine engine, {
   Duration timeout = const Duration(seconds: 100),
   int samples = 3,
+  VpnServer? psiphonServer,
 }) async {
   final watch = Stopwatch()..start();
   var port = 0;
@@ -117,6 +122,17 @@ Future<ScoutVariant> scoutTestEngine(
         } else {
           error = GephServiceDart.lastError ?? 'geph did not start';
         }
+      case ScoutEngine.psiphon:
+        if (psiphonServer == null) {
+          error = 'no Psiphon config';
+          break;
+        }
+        final ok = await PsiphonService.connect(psiphonServer).timeout(timeout);
+        if (ok) {
+          port = V2RayEngine.localSocksPort;
+        } else {
+          error = PsiphonService.lastError ?? 'psiphon did not start';
+        }
     }
   } on TimeoutException {
     error = 'start timeout';
@@ -146,9 +162,15 @@ Stream<ScoutVariant> scoutTestEngines({
   List<ScoutEngine> engines = kScoutEngines,
   Duration timeout = const Duration(seconds: 100),
   int samples = 3,
+  VpnServer? psiphonServer,
 }) async* {
   for (final e in engines) {
-    yield await scoutTestEngine(e, timeout: timeout, samples: samples);
+    yield await scoutTestEngine(
+      e,
+      timeout: timeout,
+      samples: samples,
+      psiphonServer: psiphonServer,
+    );
   }
 }
 
@@ -163,6 +185,8 @@ Future<void> _stop(ScoutEngine engine) async {
         await LanternServiceDart.stop();
       case ScoutEngine.geph:
         await GephServiceDart.stop();
+      case ScoutEngine.psiphon:
+        await PsiphonService.stop();
     }
   } catch (_) {}
 }

@@ -4,6 +4,23 @@ import 'package:hasan_vpn/services/scout_rules.dart';
 import 'package:hasan_vpn/services/socks_probe.dart';
 
 void main() {
+  test('every engine has a label and Psiphon is in the list', () {
+    expect(kScoutEngines, contains(ScoutEngine.psiphon));
+    for (final e in kScoutEngines) {
+      expect(scoutEngineLabel(e), isNotEmpty);
+    }
+    expect(scoutEngineLabel(ScoutEngine.psiphon), 'Psiphon');
+
+    final v = scoutEngineVariant(
+      engine: ScoutEngine.psiphon,
+      startMs: 0,
+      port: 0,
+      startError: 'no Psiphon config',
+    );
+    expect(v.status, ScoutStatus.failed);
+    expect(v.reason, 'no Psiphon config');
+  });
+
   group('scoutEngineVariant', () {
     test('no SOCKS port means failed with the start error', () {
       final v = scoutEngineVariant(

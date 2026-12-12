@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../controllers/connection.dart';
 import '../controllers/servers.dart';
 import '../l10n/s.dart';
+import '../models/server.dart';
 import '../services/scout_engines.dart';
 import '../services/scout_methods.dart';
 import '../services/scout_rules.dart';
@@ -91,7 +92,14 @@ class _ScoutScreenState extends State<ScoutScreen> {
       _engines.clear();
     });
     try {
-      await for (final v in scoutTestEngines()) {
+      VpnServer? psiphon;
+      for (final s in _repo.servers) {
+        if (s.isPsiphon) {
+          psiphon = s;
+          break;
+        }
+      }
+      await for (final v in scoutTestEngines(psiphonServer: psiphon)) {
         if (!mounted) return;
         setState(() => _engines[v.id] = v);
       }
