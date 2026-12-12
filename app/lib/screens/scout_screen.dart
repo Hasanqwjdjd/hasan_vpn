@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/connection.dart';
 import '../controllers/servers.dart';
 import '../l10n/s.dart';
 import '../services/scout_methods.dart';
@@ -23,6 +24,8 @@ class _ScoutScreenState extends State<ScoutScreen> {
   List<ScoutConfigRow> _rows = const [];
   List<ScoutScoreResult> _scores = const [];
   bool _testing = false;
+  bool _measuring = false;
+  ScoutVariant? _active;
 
   @override
   void initState() {
@@ -64,6 +67,17 @@ class _ScoutScreenState extends State<ScoutScreen> {
       });
     } finally {
       if (mounted) setState(() => _testing = false);
+    }
+  }
+
+  Future<void> _measureActive() async {
+    if (_measuring) return;
+    setState(() => _measuring = true);
+    try {
+      final variant = await scoutMeasureActive();
+      if (mounted) setState(() => _active = variant);
+    } finally {
+      if (mounted) setState(() => _measuring = false);
     }
   }
 
@@ -214,6 +228,32 @@ class _ScoutScreenState extends State<ScoutScreen> {
             ),
           ],
         ),
+        SettingsSectionHeader(_t('روش وصل‌شده', 'The connected way')),
+        SettingsGroup(
+          children: [
+            SettingsActionRow(
+              icon: Icons.speed,
+              iconColor: pal.blue,
+              title: _t('سنجش روش فعال', 'Measure the active way'),
+              busy: _measuring,
+              onTap: _measuring ||
+                      !ConnectionController.instance.connected
+                  ? null
+                  : _measureActive,
+            ),
+            if (_active != null)
+              SettingsRow(
+                chevron: false,
+                title: _active!.label,
+                value: _active!.status.healthy
+                    ? '${_active!.numbers.latencyMs ?? 0} ms'
+                    : _t('داده رد نکرد', 'carried no data'),
+              ),
+          ],
+        ),
+        SettingsFooter(_t(
+            'برای سنجش روش فعال، اول یک روش را وصل کن. اعداد از یک درخواست واقعی داخل تونل می‌آید.',
+            'Connect a way first to measure it. The numbers come from a real request inside the tunnel.')),
         SettingsSectionHeader(_t(
             '${_repo.servers.length} کانفیگ', '${_repo.servers.length} configs')),
         SettingsGroup(

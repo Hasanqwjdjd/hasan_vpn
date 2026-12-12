@@ -1,5 +1,7 @@
 import '../models/server.dart';
 import 'scout_rules.dart';
+import 'socks_probe.dart';
+import 'v2ray_engine.dart';
 
 /// Scout — گام ۲، بخش کانفیگ‌ها: کانفیگ‌های ذخیره‌شدهٔ کاربر با همان مسیر
 /// تست برنامه آزموده و امتیاز می‌شوند.
@@ -40,6 +42,45 @@ List<ScoutScoreResult> scoutScoreConfigs(List<ScoutVariant> variants) {
   return ScoutScore.score(healthy
       .map((v) => ScoutScoreInput(id: v.id, latencyMs: v.numbers.latencyMs))
       .toList());
+}
+
+/// سنجش روشی که همین حالا وصل است: دادهٔ واقعی از داخل تونل.
+/// پورت SOCKS هسته استفاده می‌شود؛ اگر تونلی نباشد null برمی‌گردد.
+Future<ScoutVariant?> scoutMeasureActive({int samples = 3}) async {
+  if (!V2RayEngine.isConnected) return null;
+  final port = V2RayEngine.localSocksPort;
+  if (port <= 0) return null;
+  final active = V2RayEngine.current;
+  final watch = Stopwatch()..start();
+  final probe = await SocksProbe.measure(port: port, samples: samples);
+  final connectMs = watch.elapsedMilliseconds;
+  final latency = probe.ms;
+  final numbers = ScoutNumbers(
+    connectMs: connectMs,
+    latencyMs: latency,
+    latencyP95Ms: latency == null ? null : latency + (probe.jitter ?? 0),
+    stabilityOk: probe.ok ? samples : 0,
+    stabilityTotal: samples,
+    speedAttempted: false,
+  );
+  if (!probe.ok) {
+    return ScoutVariant(
+      id: active?.id ?? 'active',
+      label: active?.displayName ?? 'VPN',
+      status: ScoutStatus.failed,
+      reason: probe.error,
+      numbers: numbers,
+    );
+  }
+  final weak = ScoutGates.weakness(ScoutKind.tunnel, numbers);
+  return ScoutVariant(
+    id: active?.id ?? 'active',
+    label: active?.displayName ?? 'VPN',
+    status: weak == null ? ScoutStatus.works : ScoutStatus.weak,
+    reason: weak?.name,
+    detail: active?.protocol.name,
+    numbers: numbers,
+  );
 }
 
 /// کانفیگ‌های مخزن را به ردیف‌های Scout تبدیل می‌کند: هر سرور یک حالت.
