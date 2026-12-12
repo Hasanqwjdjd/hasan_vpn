@@ -43,7 +43,7 @@
 | **URnetwork** | دارد | ندارد | **کم است** |
 | **MAE (موتور تطبیقی)** | ۲۶ فایل | ندارد | **کم است** |
 | **Config Studio** | ۴۲ فایل | ندارد | **کم است** |
-| **Cloudflare Doctor** | ۲۵ فایل | ندارد | **کم است** |
+| **Cloudflare Doctor** | ۲۵ فایل | دارد (افزوده شد) | آزمون DNS/TCP/TLS/HTTP/DoH/QUIC روی خط کاربر، دسته‌بندی مانع و گزارش — تست واحد دارد |
 | **Scout (سنجش همهٔ روش‌ها)** | ۳۳ فایل | ندارد | **کم است** |
 | **GitHub Tunnel** | ۸ فایل | ندارد | **کم است** |
 | **Telegram Proxy** | ۱۷ فایل | ندارد | **کم است** |
@@ -60,7 +60,8 @@
 |---|---|---|
 | ۱ | Outline | انجام شد: `services/outline_key.dart`، `screens/outline_screen.dart`، اصلاح پارس `ss://` در `link_parser.dart`، ۱۰ تست واحد |
 | ۲ | NPV | انجام شد: `services/npv_library.dart` (کتابخانهٔ لینک، حذف تکراری، مرتب‌سازی بر پایهٔ تاخیر) و `screens/npv_screen.dart` (افزودن، تست همه، اتصال روی هستهٔ Xray)، ۱۳ تست واحد. فایل `.npvt` پورت نشد. |
-| ۳ تا ۱۷ | Doctor، Scout، FENIX، Proton، Windscribe، Telegram Proxy، GitHub Tunnel، MAE، Config Studio، OpenVPN، Amnezia، VPngate، URnetwork، LAN، گره | انجام نشده |
+| ۳ | Doctor | انجام شد: `services/cf_doctor.dart`، `services/cf_probes.dart`، `services/cf_doctor_run.dart`، `screens/doctor_screen.dart`، ۱۶ تست واحد. مراحل حساب/پنل/اسکن/اتصال و تکه‌تکه‌کردن ClientHello پورت نشد. |
+| ۴ تا ۱۷ | Scout، FENIX، Proton، Windscribe، Telegram Proxy، GitHub Tunnel، MAE، Config Studio، OpenVPN، Amnezia، VPngate، URnetwork، LAN، گره | انجام نشده |
 
 موتورهای ۲ تا ۱۱ به کد و سرویس بیرونی نیاز دارند و موتورهای ۱۲ تا ۱۵ به
 کتابخانهٔ native (که در مخزن MLM نیست). گره یک فورک کامل تلگرام است.
