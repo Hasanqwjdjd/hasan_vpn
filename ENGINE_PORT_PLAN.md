@@ -21,7 +21,7 @@ QR، مسیریابی، گیم بوستر، استور، ویجت، پشتیبا
 | ۲ | NPV ✅ | ۲ فایل | انجام شد: `npv_library.dart` + `npv_screen.dart` + مقصد `npv` + ۱۳ تست. لینک‌های vless/vmess/trojan/ss/hysteria2 روی Xray؛ `.npvt` پورت نشد (نه فایل‌گزین هست و نه NPV Tunnel). | کم |
 | ۳ | Cloudflare Doctor ✅ | ۲۵ فایل | انجام شد: `cf_doctor.dart` (مدل، دسته‌بندی، نصیحت، گزارش) + `cf_probes.dart` (DNS، TCP، TLS، HTTP، DoH، QUIC) + `cf_doctor_run.dart` + `doctor_screen.dart` + مقصد `doctor` + ۱۶ تست. آنچه پورت نشد: تکه‌تکه‌کردن ClientHello (F)، انتخاب نسخهٔ TLS (H1/H2) و چهار مرحلهٔ حساب/پنل/اسکن/اتصال (ST1..ST4). | کم |
 | ۴ | Scout (گام ۱) ✅ | ۳۳ فایل | انجام شد: `scout_rules.dart` (مدل، قاعده، امتیاز) + `scout_line.dart` (DNS، IPv4/IPv6، TCP، TLS، HTTP، UDP، QUIC، تأخیر، سرعت) + `scout_run.dart` + `scout_screen.dart` + مقصد `scout` + ۲۲ تست. گام ۲ (تست موتورها روی خط: Xray، Psiphon، Tor، Geph، Lantern، WARP، MASQUE، FLUX و بقیه) مانده است. | متوسط |
-| ۵ | FENIX | ۹ فایل | ورود به حساب فایرفاکس (Hawk) + کانفیگ WireGuard، از راه WARP موجود. | متوسط |
+| ۵ | FENIX ✅ | ۹ فایل | انجام شد: `fenix.dart` (ورود Hawk/onepw، تازه‌سازی توکن، گذر Guardian، فهرست کشورها، کانفیگ Xray روی پروکسی MASQUE) + `fenix_screen.dart` + مقصد `fenix` + ۱۳ تست. اتصال روی هستهٔ Xray است، نه WireGuard. | متوسط |
 | ۶ | Proton VPN | ۶ فایل | ثبت‌نام مهمان + کانفیگ WireGuard پروتون. | متوسط |
 | ۷ | Windscribe | ۱۰ فایل | ورود + انتخاب سرور + WireGuard. | متوسط |
 | ۸ | Telegram Proxy | ۱۷ فایل | استقرار ورکر کلادفلر + پروکسی MTProto. | متوسط |

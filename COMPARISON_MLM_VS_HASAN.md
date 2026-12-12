@@ -33,7 +33,7 @@
 | استور و ویجت استودیو | دارد | دارد | کامل |
 | پشتیبان‌گیری و به‌روزرسانی | دارد | دارد | کامل |
 | **Amnezia (AmneziaWG / Hysteria2)** | ۱۵ فایل | ندارد | **کم است** |
-| **FENIX (VPN فایرفاکس)** | ۹ فایل | ندارد | **کم است** |
+| **FENIX (VPN فایرفاکس)** | ۹ فایل | دارد (افزوده شد) | ورود با حساب فایرفاکس، فهرست کشورها، گذر Guardian و اتصال روی پروکسی MASQUE موزیلا — تست واحد دارد |
 | **Proton VPN** | ۶ فایل | ندارد | **کم است** |
 | **Windscribe** | ۱۰ فایل | ندارد | **کم است** |
 | **Outline** | ۹ فایل | دارد (افزوده شد) | کلید `ss://` و `ssconf://`، صفحه و اتصال روی Xray — تست واحد دارد |
@@ -62,7 +62,8 @@
 | ۲ | NPV | انجام شد: `services/npv_library.dart` (کتابخانهٔ لینک، حذف تکراری، مرتب‌سازی بر پایهٔ تاخیر) و `screens/npv_screen.dart` (افزودن، تست همه، اتصال روی هستهٔ Xray)، ۱۳ تست واحد. فایل `.npvt` پورت نشد. |
 | ۳ | Doctor | انجام شد: `services/cf_doctor.dart`، `services/cf_probes.dart`، `services/cf_doctor_run.dart`، `screens/doctor_screen.dart`، ۱۶ تست واحد. مراحل حساب/پنل/اسکن/اتصال و تکه‌تکه‌کردن ClientHello پورت نشد. |
 | ۴ | Scout | گام ۱ انجام شد: `services/scout_rules.dart`، `services/scout_line.dart`، `services/scout_run.dart`، `screens/scout_screen.dart`، ۲۲ تست واحد. تست موتورها روی خط (گام ۲) مانده است. |
-| ۵ تا ۱۷ | FENIX، Proton، Windscribe، Telegram Proxy، GitHub Tunnel، MAE، Config Studio، OpenVPN، Amnezia، VPngate، URnetwork، LAN، گره | انجام نشده |
+| ۵ | FENIX | انجام شد: `services/fenix.dart`، `screens/fenix_screen.dart`، ۱۳ تست واحد. اتصال روی هستهٔ Xray با outbound نوع `http` انجام می‌شود. |
+| ۶ تا ۱۷ | FENIX، Proton، Windscribe، Telegram Proxy، GitHub Tunnel، MAE، Config Studio، OpenVPN، Amnezia، VPngate، URnetwork، LAN، گره | انجام نشده |
 
 موتورهای ۲ تا ۱۱ به کد و سرویس بیرونی نیاز دارند و موتورهای ۱۲ تا ۱۵ به
 کتابخانهٔ native (که در مخزن MLM نیست). گره یک فورک کامل تلگرام است.
