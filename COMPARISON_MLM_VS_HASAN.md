@@ -61,7 +61,7 @@
 | ۱ | Outline | انجام شد: `services/outline_key.dart`، `screens/outline_screen.dart`، اصلاح پارس `ss://` در `link_parser.dart`، ۱۰ تست واحد |
 | ۲ | NPV | انجام شد: `services/npv_library.dart` (کتابخانهٔ لینک، حذف تکراری، مرتب‌سازی بر پایهٔ تاخیر) و `screens/npv_screen.dart` (افزودن، تست همه، اتصال روی هستهٔ Xray)، ۱۳ تست واحد. فایل `.npvt` پورت نشد. |
 | ۳ | Doctor | انجام شد: `services/cf_doctor.dart`، `services/cf_probes.dart`، `services/cf_doctor_run.dart`، `screens/doctor_screen.dart`، ۱۶ تست واحد. مراحل حساب/پنل/اسکن/اتصال و تکه‌تکه‌کردن ClientHello پورت نشد. |
-| ۴ | Scout | گام ۱ و ۲ الف/ب انجام شد: `services/scout_rules.dart`، `services/scout_line.dart`، `services/scout_run.dart`، `services/scout_methods.dart` (تست و رتبهٔ کانفیگ‌های کاربر، و سنجش دادهٔ واقعی روش وصل‌شده)، `screens/scout_screen.dart`، ۲۵ تست واحد. تست موتورهای جدا (Psiphon/Tor/Geph/Lantern) مانده است.
+| ۴ | Scout | گام ۱ و ۲ الف/ب انجام شد: `services/scout_rules.dart`، `services/scout_line.dart`، `services/scout_run.dart`، `services/scout_methods.dart` (تست و رتبهٔ کانفیگ‌های کاربر، و سنجش دادهٔ واقعی روش وصل‌شده)، `screens/scout_screen.dart`، ۲۵ تست واحد. `services/scout_engines.dart` چهار موتور Tor، WARP MASQUE، Lantern و Geph را بالا می‌آورد، از پورت SOCKS آن‌ها داده می‌فرستد و خاموش می‌کند؛ ۴ تست. Psiphon و FLUX مانده است.
 | ۶ | Proton | مسدود: کوکی نشست از WebView دارت خواندنی نیست و پوشهٔ اندروید در مخزن نیست.
 | ۷ | Windscribe | مسدود: کتابخانهٔ native `WSNet` در پوشه نیست. |
 | ۵ | FENIX | انجام شد: `services/fenix.dart`، `screens/fenix_screen.dart`، ۱۳ تست واحد. اتصال روی هستهٔ Xray با outbound نوع `http` انجام می‌شود. |

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../controllers/connection.dart';
 import '../controllers/servers.dart';
 import '../l10n/s.dart';
+import '../services/scout_engines.dart';
 import '../services/scout_methods.dart';
 import '../services/scout_rules.dart';
 import '../services/scout_run.dart';
@@ -25,7 +26,9 @@ class _ScoutScreenState extends State<ScoutScreen> {
   List<ScoutScoreResult> _scores = const [];
   bool _testing = false;
   bool _measuring = false;
+  bool _engineBusy = false;
   ScoutVariant? _active;
+  final Map<String, ScoutVariant> _engines = {};
 
   @override
   void initState() {
@@ -79,6 +82,29 @@ class _ScoutScreenState extends State<ScoutScreen> {
     } finally {
       if (mounted) setState(() => _measuring = false);
     }
+  }
+
+  Future<void> _testEngines() async {
+    if (_engineBusy) return;
+    setState(() {
+      _engineBusy = true;
+      _engines.clear();
+    });
+    try {
+      await for (final v in scoutTestEngines()) {
+        if (!mounted) return;
+        setState(() => _engines[v.id] = v);
+      }
+    } finally {
+      if (mounted) setState(() => _engineBusy = false);
+    }
+  }
+
+  String _engineValue(ScoutEngine e) {
+    final v = _engines[e.name];
+    if (v == null) return _engineBusy ? '…' : '—';
+    if (v.status.healthy) return '${v.numbers.latencyMs ?? 0} ms';
+    return _t('داده رد نکرد', 'no data');
   }
 
   double? _scoreOf(String id) {
@@ -228,6 +254,27 @@ class _ScoutScreenState extends State<ScoutScreen> {
             ),
           ],
         ),
+        SettingsSectionHeader(_t('موتورها', 'Engines')),
+        SettingsGroup(
+          children: [
+            SettingsActionRow(
+              icon: Icons.memory,
+              iconColor: pal.orange,
+              title: _t('تست موتورها', 'Test the engines'),
+              busy: _engineBusy,
+              onTap: _engineBusy ? null : _testEngines,
+            ),
+            for (final e in kScoutEngines)
+              SettingsRow(
+                chevron: false,
+                title: scoutEngineLabel(e),
+                value: _engineValue(e),
+              ),
+          ],
+        ),
+        SettingsFooter(_t(
+            'هر موتور خودش تونل را بالا می‌آورد و بعد خاموش می‌شود. برای چند ثانیه اتصال فعلی را قطع می‌کند.',
+            'Each engine starts its own tunnel, then stops it. The current connection drops for a few seconds.')),
         SettingsSectionHeader(_t('روش وصل‌شده', 'The connected way')),
         SettingsGroup(
           children: [
