@@ -4,6 +4,8 @@ import 'dart:io';
 
 import '../models/studio_config.dart';
 import '../models/studio_exit.dart';
+import '../models/studio_plan.dart';
+import '../models/studio_template.dart';
 import '../models/studio_user.dart';
 import 'studio_engine.dart';
 
@@ -435,6 +437,95 @@ class StudioClient {
           return StudioResult<StudioExit>.err(err);
         }
         return StudioResult<StudioExit>.ok(exit);
+      });
+
+  // ── قالب‌ها ──
+
+  Future<StudioResult<List<StudioTemplate>>> listTemplates(
+          {bool includeArchived = false}) =>
+      _call('GET', '/templates${includeArchived ? '?archived=1' : ''}')
+          .then((r) {
+        if (!r.isOk) {
+          return StudioResult<List<StudioTemplate>>.err(r.code!);
+        }
+        final raw = (r.value!['items'] as List?) ?? const [];
+        return StudioResult<List<StudioTemplate>>.ok(<StudioTemplate>[
+          for (final e in raw)
+            if (e is Map)
+              if (StudioTemplate.fromWire(e.cast<String, Object?>()) != null)
+                StudioTemplate.fromWire(e.cast<String, Object?>())!,
+        ]);
+      });
+
+  Future<StudioResult<StudioTemplate>> putTemplate(StudioTemplate t) =>
+      _call('PUT', '/templates/${Uri.encodeComponent(t.id)}', body: t.toBody())
+          .then((r) {
+        if (!r.isOk) {
+          return StudioResult<StudioTemplate>.err(r.code!);
+        }
+        final parsed = StudioTemplate.fromWire(r.value!);
+        return parsed == null
+            ? const StudioResult<StudioTemplate>.err('malformed_response')
+            : StudioResult<StudioTemplate>.ok(parsed);
+      });
+
+  Future<StudioResult<bool>> deleteTemplate(String id) =>
+      _call('DELETE', '/templates/${Uri.encodeComponent(id)}')
+          .then((r) => r.isOk
+              ? const StudioResult<bool>.ok(true)
+              : StudioResult<bool>.err(r.code!, httpStatus: r.httpStatus));
+
+  // ── بسته‌ها ──
+
+  Future<StudioResult<List<StudioPlan>>> listPlans(
+          {bool includeArchived = false}) =>
+      _call('GET', '/plans${includeArchived ? '?archived=1' : ''}')
+          .then((r) {
+        if (!r.isOk) {
+          return StudioResult<List<StudioPlan>>.err(r.code!);
+        }
+        final raw = (r.value!['items'] as List?) ?? const [];
+        return StudioResult<List<StudioPlan>>.ok(<StudioPlan>[
+          for (final e in raw)
+            if (e is Map)
+              if (StudioPlan.fromWire(e.cast<String, Object?>()) != null)
+                StudioPlan.fromWire(e.cast<String, Object?>())!,
+        ]);
+      });
+
+  Future<StudioResult<StudioPlan>> putPlan(StudioPlan p) =>
+      _call('PUT', '/plans/${Uri.encodeComponent(p.id)}', body: p.toBody())
+          .then((r) {
+        if (!r.isOk) {
+          return StudioResult<StudioPlan>.err(r.code!);
+        }
+        final parsed = StudioPlan.fromWire(r.value!);
+        return parsed == null
+            ? const StudioResult<StudioPlan>.err('malformed_response')
+            : StudioResult<StudioPlan>.ok(parsed);
+      });
+
+  Future<StudioResult<bool>> archivePlan(String id) =>
+      _call('DELETE', '/plans/${Uri.encodeComponent(id)}')
+          .then((r) => r.isOk
+              ? const StudioResult<bool>.ok(true)
+              : StudioResult<bool>.err(r.code!, httpStatus: r.httpStatus));
+
+  Future<StudioResult<int>> countPlanUsers(String id) =>
+      _call('GET', '/plans/${Uri.encodeComponent(id)}/users')
+          .then((r) {
+        if (!r.isOk) return StudioResult<int>.err(r.code!);
+        final n = (r.value!['users'] as num?)?.toInt() ?? 0;
+        return StudioResult<int>.ok(n);
+      });
+
+  Future<StudioResult<int>> applyPlan(String id, List<String> fields) =>
+      _call('POST', '/plans/${Uri.encodeComponent(id)}:apply',
+              body: <String, Object?>{'fields': fields})
+          .then((r) {
+        if (!r.isOk) return StudioResult<int>.err(r.code!);
+        final n = (r.value!['users'] as num?)?.toInt() ?? 0;
+        return StudioResult<int>.ok(n);
       });
 
   StudioResult<StudioUser> _userResult(

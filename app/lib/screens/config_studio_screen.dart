@@ -13,6 +13,8 @@ import '../services/studio_engine.dart';
 import '../services/studio_templates.dart';
 import 'studio_users_screen.dart';
 import 'studio_exits_screen.dart';
+import 'studio_plans_screen.dart';
+import 'studio_templates_screen.dart';
 import '../ui/kit/ios_kit.dart';
 import '../ui/theme/ios_palette.dart';
 
@@ -336,6 +338,22 @@ class _ConfigStudioScreenState extends State<ConfigStudioScreen> {
               title: _t('خروجیها', 'Exits'),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => StudioExitsScreen(installation: _install!),
+              )),
+            ),
+            SettingsActionRow(
+              icon: Icons.inventory_2_outlined,
+              iconColor: pal.blue,
+              title: _t('بسته‌ها', 'Plans'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => StudioPlansScreen(installation: _install!),
+              )),
+            ),
+            SettingsActionRow(
+              icon: Icons.description_outlined,
+              iconColor: pal.teal,
+              title: _t('قالب‌ها', 'Templates'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => StudioTemplatesScreen(installation: _install!),
               )),
             ),
           ]),
