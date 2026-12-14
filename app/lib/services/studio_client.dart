@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../models/studio_config.dart';
+import '../models/studio_exit.dart';
 import '../models/studio_user.dart';
 import 'studio_engine.dart';
 
@@ -322,6 +323,119 @@ class StudioClient {
           .then((r) => r.isOk
               ? const StudioResult<bool>.ok(true)
               : StudioResult<bool>.err(r.code!, httpStatus: r.httpStatus));
+
+  // ── خروجی‌ها ──
+
+  Future<StudioResult<List<StudioExit>>> listExits() =>
+      _call('GET', '/exits').then((r) {
+        if (!r.isOk) {
+          return StudioResult<List<StudioExit>>.err(r.code!);
+        }
+        final raw = (r.value!['items'] as List?) ?? const [];
+        return StudioResult<List<StudioExit>>.ok(<StudioExit>[
+          for (final e in raw)
+            if (e is Map)
+              if (StudioExit.fromWire(e.cast<String, Object?>()) != null)
+                StudioExit.fromWire(e.cast<String, Object?>())!,
+        ]);
+      });
+
+  Future<StudioResult<StudioExitAddResult>> addExits(
+      List<Map<String, Object?>> items) {
+    final arr = <Map<String, Object?>>[
+      for (final it in items)
+        <String, Object?>{
+          'url': it['url'],
+          if (it['cc'] != null) 'cc': it['cc'],
+        },
+    ];
+    return _call('POST', '/exits', body: <String, Object?>{'items': arr})
+        .then((r) {
+      if (!r.isOk) {
+        return StudioResult<StudioExitAddResult>.err(r.code!);
+      }
+      final added = (r.value!['added'] as List?) ?? const [];
+      final rejectedRaw = (r.value!['rejected'] as List?) ?? const [];
+      final rejected = <String, String>{};
+      for (final e in rejectedRaw) {
+        if (e is Map) {
+          final m = e.cast<String, Object?>();
+          final url = (m['url'] ?? '').toString();
+          if (url.isNotEmpty) rejected[url] = (m['reason'] ?? '').toString();
+        }
+      }
+      return StudioResult<StudioExitAddResult>.ok(StudioExitAddResult(
+        added: <String>[for (final e in added) e.toString()],
+        rejected: rejected,
+      ));
+    });
+  }
+
+  Future<StudioResult<StudioExitAddResult>> importExits(
+      String url, String? cc) {
+    return _call('POST', '/exits:import',
+            body: <String, Object?>{
+          'url': url,
+          if (cc != null && cc.isNotEmpty) 'cc': cc,
+        })
+        .then((r) {
+      if (!r.isOk) {
+        return StudioResult<StudioExitAddResult>.err(r.code!);
+      }
+      final added = (r.value!['added'] as List?) ?? const [];
+      final rejectedRaw = (r.value!['rejected'] as List?) ?? const [];
+      final rejected = <String, String>{};
+      for (final e in rejectedRaw) {
+        if (e is Map) {
+          final m = e.cast<String, Object?>();
+          final u = (m['url'] ?? '').toString();
+          if (u.isNotEmpty) rejected[u] = (m['reason'] ?? '').toString();
+        }
+      }
+      return StudioResult<StudioExitAddResult>.ok(StudioExitAddResult(
+        added: <String>[for (final e in added) e.toString()],
+        rejected: rejected,
+      ));
+    });
+  }
+
+  Future<StudioResult<bool>> patchExit(
+    String id, {
+    bool? enabled,
+    String? cc,
+  }) {
+    final body = <String, Object?>{};
+    if (enabled != null) body['enabled'] = enabled;
+    if (cc != null) body['cc'] = cc;
+    return _call('PATCH', '/exits/${Uri.encodeComponent(id)}', body: body)
+        .then((r) => r.isOk
+            ? const StudioResult<bool>.ok(true)
+            : StudioResult<bool>.err(r.code!, httpStatus: r.httpStatus));
+  }
+
+  Future<StudioResult<bool>> deleteExit(String id) =>
+      _call('DELETE', '/exits/${Uri.encodeComponent(id)}')
+          .then((r) => r.isOk
+              ? const StudioResult<bool>.ok(true)
+              : StudioResult<bool>.err(r.code!, httpStatus: r.httpStatus));
+
+  /// آزمودن یک خروجی. روی ۲۰۰، اگر `error` پر باشد، همان را برمی‌گرداند.
+  Future<StudioResult<StudioExit>> testExit(String id) =>
+      _call('POST', '/exits/${Uri.encodeComponent(id)}:test')
+          .then((r) {
+        if (!r.isOk) {
+          return StudioResult<StudioExit>.err(r.code!);
+        }
+        final err = (r.value!['error'] as String?)?.trim();
+        final exit = StudioExit.fromWire(r.value!);
+        if (exit == null) {
+          return const StudioResult<StudioExit>.err('malformed_response');
+        }
+        if (err != null && err.isNotEmpty) {
+          return StudioResult<StudioExit>.err(err);
+        }
+        return StudioResult<StudioExit>.ok(exit);
+      });
 
   StudioResult<StudioUser> _userResult(
       StudioResult<Map<String, Object?>> r) {
