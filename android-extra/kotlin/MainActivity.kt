@@ -26,8 +26,27 @@ class MainActivity : FlutterActivity() {
     private val desyncChannelName = "com.hasan.hasan_vpn/desync"
     private val gameBoosterChannel = "com.hasan.hasan_vpn/game_booster"
     private val sanctionChannel = "com.hasan.hasan_vpn/sanction"
+    private val amneziaChannel = "com.hasan.hasan_vpn/amnezia"
 
     private var widgetChannelRef: MethodChannel? = null
+
+    /**
+     * کار سنگین (اتصال تونل) روی رشتهٔ خودش، جواب روی رشتهٔ اصلی.
+     * AmneziaService.start تا ۲۵ ثانیه بلاک می‌کند و روی رشتهٔ اصلی UI را می‌خواباند.
+     */
+    private fun background(
+        work: () -> Map<String, Any?>,
+        done: (Map<String, Any?>) -> Unit,
+    ) {
+        Thread {
+            val out = try {
+                work()
+            } catch (error: Exception) {
+                mapOf("ok" to false, "up" to false, "error" to (error.message ?: error.javaClass.simpleName))
+            }
+            runOnUiThread { done(out) }
+        }.apply { isDaemon = true }.start()
+    }
 
     companion object {
     }
@@ -609,6 +628,30 @@ class MainActivity : FlutterActivity() {
                     "stop" -> {
                         GephService.stop(applicationContext)
                         result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // ── AmneziaWG — کتابخانهٔ amneziawg-android، تونل در پردازهٔ :awg ──
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, amneziaChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        val config = call.argument<String>("config") ?: ""
+                        if (config.isEmpty()) {
+                            result.error("bad_args", "config is missing", null)
+                        } else {
+                            background({ AmneziaService.start(applicationContext, config) }) {
+                                result.success(it)
+                            }
+                        }
+                    }
+                    "status" -> background({ AmneziaService.status(applicationContext) }) {
+                        result.success(it)
+                    }
+                    "stop" -> background({ AmneziaService.stop(applicationContext) }) {
+                        result.success(it)
                     }
                     else -> result.notImplemented()
                 }

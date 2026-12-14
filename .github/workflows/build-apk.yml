@@ -132,6 +132,10 @@ jobs:
           curl -fL --retry 3 -o build_src/android/app/libs/lanternsdk-android.aar \
             "https://github.com/getlantern/lanternsdk-android/releases/download/v1.0.1/lanternsdk-android-1.0.1.aar"
           echo "637b2ad0c604e959e0eb85de9a255e8afdfe187af465c96a9cdd85bf53fa6dbe  build_src/android/app/libs/lanternsdk-android.aar" | sha256sum -c -
+          # AmneziaWG — کتابخانهٔ تونل AmneziaWG (Apache-2.0). از مخزن خودمان
+          # کپی می‌شود تا بیلد به مکان دیگری وابسته نباشد؛ هش ثابت است.
+          cp -f android-extra/libs/amneziawg-android-2.1.13.aar build_src/android/app/libs/
+          echo "995f5329b94c29a5611026dbf827eab1f77614ab06382a56dd76e704a64d879a  build_src/android/app/libs/amneziawg-android-2.1.13.aar" | sha256sum -c -
           cp hasan.keystore build_src/android/app/hasan.keystore
 
           # Patch gradle-wrapper.properties: bump Gradle from 8.3 to 8.9
@@ -196,6 +200,7 @@ jobs:
           cp -f android-extra/kotlin/AetherStageParser.kt "$KT_DIR/AetherStageParser.kt"
           cp -f android-extra/kotlin/GephService.kt "$KT_DIR/GephService.kt"
           cp -f android-extra/kotlin/LanternService.kt "$KT_DIR/LanternService.kt"
+          cp -f android-extra/kotlin/AmneziaService.kt "$KT_DIR/AmneziaService.kt"
           cp -f android-extra/kotlin/WidgetHeadlessActivity.kt "$KT_DIR/WidgetHeadlessActivity.kt"
           cp -f android-extra/kotlin/NotificationHelper.kt "$KT_DIR/NotificationHelper.kt"
           cp -f android-extra/kotlin/PsiphonRuntimeService.kt "$KT_DIR/PsiphonRuntimeService.kt"
@@ -377,6 +382,16 @@ jobs:
           dependencies {
               implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])
               coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"
+
+              // AmneziaWG — وابستگی‌های AAR (fileTree فایل POM را نمی‌خواند،
+              // پس فهرست POM نسخهٔ 2.1.13 اینجا نوشته شده است).
+              implementation "androidx.collection:collection:1.5.0"
+              implementation "com.zaneschepke:hevtunnel:1.0.1"
+              implementation "androidx.annotation:annotation:1.9.1"
+              implementation "com.getkeepsafe.relinker:relinker:1.4.5"
+              implementation "com.squareup.okhttp3:okhttp-dnsoverhttps:5.1.0"
+              implementation "com.squareup.okhttp3:okhttp:5.1.0"
+              implementation "com.github.seancfoley:ipaddress:5.5.1"
           }
           EOF
 
@@ -467,6 +482,28 @@ jobs:
               </service>
           """
               text = text.replace("</application>", game_dns + "</application>", 1)
+
+          # AmneziaWG — سرویس ما و VpnService خود کتابخانه، هر دو در :awg
+          # (دو runtime گو، AmneziaWG و Xray، در یک پردازه پردازه را می‌کشند).
+          if 'com.hasan.hasan_vpn.AmneziaService' not in text:
+              svc = """    <service
+                  android:name="com.hasan.hasan_vpn.AmneziaService"
+                  android:enabled="true"
+                  android:exported="false"
+                  android:process=":awg"
+                  android:foregroundServiceType="specialUse" />
+              <service
+                  android:name="org.amnezia.awg.backend.AbstractBackend\$VpnService"
+                  android:enabled="true"
+                  android:exported="false"
+                  android:process=":awg"
+                  android:permission="android.permission.BIND_VPN_SERVICE">
+                  <intent-filter>
+                      <action android:name="android.net.VpnService" />
+                  </intent-filter>
+              </service>
+          """
+              text = text.replace("</application>", svc + "</application>", 1)
 
           if 'TorForegroundService' not in text:
               svc = """    <service
