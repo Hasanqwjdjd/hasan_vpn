@@ -20,6 +20,7 @@ import 'xray_settings.dart';
 import 'desync_service.dart';
 import 'routing_service.dart';
 import 'geo_assets_service.dart';
+import 'mae_router.dart';
 
 class V2RayEngine {
   V2RayEngine._();
@@ -1361,6 +1362,14 @@ class V2RayEngine {
     lastError = null;
     try {
       await init();
+
+      // MAE: قاعده‌های مسیریابی سرویس‌ها، فقط اگر کاربر خواسته باشد. خطای
+      // MAE هرگز جلوی اتصال را نمی‌گیرد.
+      if (server != null) {
+        try {
+          config = await MaeRouter.applyTo(config);
+        } catch (_) {}
+      }
 
       // تونل قبلی (اگر مانده) یک‌بار بسته می‌شود.
       try {

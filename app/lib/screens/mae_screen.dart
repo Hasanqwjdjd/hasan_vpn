@@ -3,12 +3,16 @@ import 'package:flutter/services.dart';
 
 import '../l10n/s.dart';
 import '../models/mae_service.dart';
+import '../services/mae_probe.dart';
 import '../services/mae_registry.dart';
+import '../services/mae_router.dart';
 import '../services/mae_rules.dart';
+import '../services/mae_store.dart';
+import '../services/v2ray_engine.dart';
 import '../ui/kit/ios_kit.dart';
 import '../ui/theme/ios_palette.dart';
 
-/// MAE — سرویس‌های شناخته‌شده و اینکه هر کدام روی این شبکه به چه مسیری نیاز دارد.
+/// MAE — سرویس‌های شناخته‌شده، سنجش واقعی هر کدام، و مسیری که برایش انتخاب شد.
 class MaeScreen extends StatefulWidget {
   const MaeScreen({super.key});
 
@@ -23,6 +27,12 @@ class _MaeScreenState extends State<MaeScreen> {
   String _hostCheck = '';
   String? _rulesJson;
 
+  Map<String, MaeProbeResult> _results = <String, MaeProbeResult>{};
+  bool _testing = false;
+  int _done = 0;
+  int _total = 0;
+  bool _apply = false;
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +40,12 @@ class _MaeScreenState extends State<MaeScreen> {
       if (mounted) setState(() => _registry = registry);
     }).catchError((Object error) {
       if (mounted) setState(() => _loadError = error.toString());
+    });
+    MaeStore.load().then((results) {
+      if (mounted) setState(() => _results = results);
+    });
+    MaeStore.applyEnabled().then((value) {
+      if (mounted) setState(() => _apply = value);
     });
   }
 
@@ -43,18 +59,44 @@ class _MaeScreenState extends State<MaeScreen> {
     return name.isEmpty ? s.id : name[0].toUpperCase() + name.substring(1);
   }
 
-  void _buildRules() {
-    final services = _registry?.all ?? const <MaeService>[];
-    // سرویسی که نباید نشتی داشته باشد مسدود می‌شود؛ سرویس ساده‌ای که
-    // فیلتر هم نیست از مسیر عادی می‌رود و بقیه روی تونل می‌مانند.
-    final rules = MaeRules.build(
-      blocked: services.where((s) => s.hints.failMode == FailMode.closed),
-      direct: services.where((s) =>
-          !s.hints.likelyCensored &&
-          !s.hints.wantsForeign &&
-          s.hints.failMode != FailMode.closed),
+  Future<void> _runTests() async {
+    final registry = _registry;
+    if (registry == null || _testing) return;
+    final socksPort =
+        V2RayEngine.isConnected ? V2RayEngine.localSocksPort : 0;
+    setState(() {
+      _testing = true;
+      _done = 0;
+      _total = registry.all.length;
+    });
+    final fresh = await MaeProbe.runAll(
+      registry.all,
+      socksPort: socksPort,
+      parallel: 4,
+      onResult: (result) {
+        if (!mounted) return;
+        setState(() => _results = <String, MaeProbeResult>{
+              ..._results,
+              MaeStore.key(result.serviceId, result.route): result,
+            });
+      },
     );
-    setState(() => _rulesJson = MaeRules.asJson(rules));
+    final merged = await MaeStore.save(fresh);
+    if (!mounted) return;
+    setState(() {
+      _results = merged;
+      _testing = false;
+      _done = _total;
+    });
+  }
+
+  void _buildRules() {
+    final registry = _registry;
+    if (registry == null) return;
+    final rules = MaeRouter.rulesFor(registry, _results);
+    setState(() => _rulesJson = rules.isEmpty
+        ? _t('هنوز چیزی سنجیده نشده است.', 'Nothing is measured yet.')
+        : MaeRules.asJson(rules));
   }
 
   Future<void> _copyRules() async {
@@ -67,6 +109,11 @@ class _MaeScreenState extends State<MaeScreen> {
       content: Text(_t('کپی شد', 'Copied'),
           style: const TextStyle(color: Colors.white)),
     ));
+  }
+
+  Future<void> _setApply(bool value) async {
+    setState(() => _apply = value);
+    await MaeStore.setApplyEnabled(value);
   }
 
   String _summary(MaeService s) {
@@ -83,6 +130,42 @@ class _MaeScreenState extends State<MaeScreen> {
       parts.add(_t('بدون نشتی', 'no leak'));
     }
     return parts.join(' · ');
+  }
+
+  MaeProbeResult? _resultFor(MaeService s, String route) =>
+      _results[MaeStore.key(s.id, route)];
+
+  String _verdictShort(MaeProbeResult? r) {
+    if (r == null) return '—';
+    switch (r.verdict) {
+      case MaeVerdict.ok:
+        return r.ms == null ? _t('جواب داد', 'ok') : '${r.ms} ms';
+      case MaeVerdict.geoBlocked:
+        return _t('کشور', 'country');
+      case MaeVerdict.unreachable:
+        return _t('بی‌جواب', 'no answer');
+      case MaeVerdict.error:
+        return _t('ناشناس', 'unexpected');
+    }
+  }
+
+  String _routeText(MaeService s) {
+    final direct = _verdictShort(_resultFor(s, MaeProbe.directRoute));
+    final tunnel = _verdictShort(_resultFor(s, MaeProbe.tunnelRoute));
+    if (direct == '—' && tunnel == '—') return _summary(s);
+    return '${_t('مستقیم', 'direct')} $direct · ${_t('تونل', 'tunnel')} $tunnel';
+  }
+
+  Color _colorFor(MaeService s, IosPal pal) {
+    final tunnel = _resultFor(s, MaeProbe.tunnelRoute);
+    final direct = _resultFor(s, MaeProbe.directRoute);
+    if (tunnel?.ok == true) return pal.green;
+    if (direct?.verdict == MaeVerdict.geoBlocked) return pal.orange;
+    if (direct?.ok == true) return pal.green;
+    if (direct != null || tunnel != null) return pal.red;
+    if (s.hints.requiresForeign || s.hints.likelyGeoRestricted) return pal.orange;
+    if (s.hints.likelyCensored) return pal.red;
+    return pal.green;
   }
 
   @override
@@ -168,13 +251,15 @@ class _MaeScreenState extends State<MaeScreen> {
               SettingsRow(
                 leading: _Dot(color: _colorFor(s, pal)),
                 title: _serviceName(s),
-                value: _summary(s),
+                value: _routeText(s),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute<void>(
                     builder: (_) => _MaeServiceScreen(
                       service: s,
                       name: _serviceName(s),
+                      direct: _resultFor(s, MaeProbe.directRoute),
+                      tunnel: _resultFor(s, MaeProbe.tunnelRoute),
                     ),
                   ),
                 ),
@@ -192,9 +277,29 @@ class _MaeScreenState extends State<MaeScreen> {
         SettingsGroup(
           children: [
             SettingsActionRow(
+              icon: Icons.speed,
+              iconColor: pal.teal,
+              title: _testing
+                  ? _t('در حال سنجش… $_done از $_total', 'Testing… $_done of $_total')
+                  : _t('سنجش همهٔ سرویس‌ها', 'Test all services'),
+              busy: _testing,
+              onTap: _testing ? null : _runTests,
+            ),
+            SettingsRow(
+              title: _t('اعمال قاعده‌ها هنگام اتصال',
+                  'Apply the rules when connecting'),
+              chevron: false,
+              trailing: Switch(
+                value: _apply,
+                activeColor: pal.green,
+                onChanged: _setApply,
+              ),
+            ),
+            SettingsActionRow(
               icon: Icons.route_outlined,
               iconColor: pal.teal,
-              title: _t('ساخت قاعده‌های مسیریابی', 'Build the routing rules'),
+              title: _t('ساخت قاعده‌ها از نتیجهٔ سنجش',
+                  'Build the rules from the results'),
               onTap: _buildRules,
             ),
             if (_rulesJson != null)
@@ -216,27 +321,43 @@ class _MaeScreenState extends State<MaeScreen> {
             ),
           ),
         SettingsFooter(_t(
-            'MAE هر سرویس را جدا می‌سنجد و برایش مسیر انتخاب می‌کند: مستقیم، از تونل، یا از خروجی خارج. این فهرست فقط دانش اولیه است؛ نتیجهٔ سنجش روی شبکهٔ تو جای آن را می‌گیرد.',
-            'MAE tests each service on its own and picks a route: direct, through the tunnel, or through a foreign exit. This list is only the starting knowledge; what it learns on your network replaces it.')),
+            'MAE هر سرویس را از دو مسیر می‌سنجد: مستقیم از این گوشی، و از تونل اگر وصل باشد. نتیجه روی گوشی می‌ماند و قاعدهٔ مسیریابی از آن ساخته می‌شود. سنجش تونل فقط می‌گوید مسیر تا سرویس باز می‌شود؛ محتوای صفحه از تونل خوانده نمی‌شود.',
+            'MAE tests each service on two routes: directly from this phone, and through the tunnel when it is connected. The result stays on the phone and the routing rules come from it. The tunnel test only shows that the path to the service opens; page content is not read through the tunnel.')),
         const SizedBox(height: 24),
       ],
     );
   }
-
-  Color _colorFor(MaeService s, IosPal pal) {
-    if (s.hints.requiresForeign || s.hints.likelyGeoRestricted) return pal.orange;
-    if (s.hints.likelyCensored) return pal.red;
-    return pal.green;
-  }
 }
 
 class _MaeServiceScreen extends StatelessWidget {
-  const _MaeServiceScreen({required this.service, required this.name});
+  const _MaeServiceScreen({
+    required this.service,
+    required this.name,
+    this.direct,
+    this.tunnel,
+  });
 
   final MaeService service;
   final String name;
+  final MaeProbeResult? direct;
+  final MaeProbeResult? tunnel;
 
   String _t(String fa, String en) => S.isFa ? fa : en;
+
+  String _line(MaeProbeResult? r) {
+    if (r == null) return _t('سنجیده نشده', 'not tested');
+    final verdict = switch (r.verdict) {
+      MaeVerdict.ok => _t('جواب داد', 'answered'),
+      MaeVerdict.geoBlocked => _t('محدودیت کشوری', 'country limited'),
+      MaeVerdict.unreachable => _t('بی‌جواب', 'no answer'),
+      MaeVerdict.error => _t('پاسخ ناشناس', 'unexpected reply'),
+    };
+    final parts = <String>[verdict];
+    if (r.ms != null) parts.add('${r.ms} ms');
+    if (r.status != null && r.status! > 0) parts.add('HTTP ${r.status}');
+    if (r.note != null && !r.ok) parts.add(r.note!);
+    return parts.join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -262,6 +383,20 @@ class _MaeServiceScreen extends StatelessWidget {
       title: name,
       onBack: () => Navigator.pop(context),
       children: [
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              title: _t('مستقیم', 'Direct'),
+              chevron: false,
+              value: _line(direct),
+            ),
+            SettingsRow(
+              title: _t('تونل', 'Tunnel'),
+              chevron: false,
+              value: _line(tunnel),
+            ),
+          ],
+        ),
         if (flags.isNotEmpty)
           SettingsGroup(
             children: [
@@ -334,8 +469,8 @@ class _MaeServiceScreen extends StatelessWidget {
             ],
           ),
         SettingsFooter(_t(
-            'این اطلاعات از فهرست MAE می‌آید و روی گوشی سنجیده نشده است.',
-            'These details come from the MAE registry and were not tested on this phone.')),
+            'این سطرها نتیجهٔ آخرین سنجش روی گوشی هستند؛ سطرهای بالا از فهرست MAE می‌آیند.',
+            'These lines are the last measured result on this phone; the rows above come from the MAE registry.')),
         const SizedBox(height: 24),
       ],
     );
