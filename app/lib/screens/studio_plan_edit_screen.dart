@@ -201,8 +201,6 @@ class _StudioPlanEditScreenState extends State<StudioPlanEditScreen> {
                     DropdownMenuItem(
                         value: StudioResetPolicy.daily, child: Text('daily')),
                     DropdownMenuItem(
-                        value: StudioResetPolicy.weekly, child: Text('weekly')),
-                    DropdownMenuItem(
                         value: StudioResetPolicy.monthly,
                         child: Text('monthly')),
                   ],

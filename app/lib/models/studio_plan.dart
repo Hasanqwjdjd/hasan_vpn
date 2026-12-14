@@ -13,7 +13,7 @@ extension StudioExpiryModeWire on StudioExpiryMode {
       s == 'on_first_connect' ? StudioExpiryMode.onFirstConnect : StudioExpiryMode.absolute;
 }
 
-enum StudioResetPolicy { none, daily, weekly, monthly }
+enum StudioResetPolicy { none, daily, monthly }
 
 extension StudioResetPolicyWire on StudioResetPolicy {
   String get wire => name.toLowerCase();
@@ -21,8 +21,6 @@ extension StudioResetPolicyWire on StudioResetPolicy {
     switch (s?.toLowerCase()) {
       case 'daily':
         return StudioResetPolicy.daily;
-      case 'weekly':
-        return StudioResetPolicy.weekly;
       case 'monthly':
         return StudioResetPolicy.monthly;
       default:

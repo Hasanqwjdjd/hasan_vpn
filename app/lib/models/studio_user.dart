@@ -48,15 +48,12 @@ enum StudioExpiryMode {
 enum StudioResetPolicy {
   none,
   daily,
-  weekly,
   monthly;
 
   static StudioResetPolicy from(String? s) {
     switch (s?.toLowerCase()) {
       case 'daily':
         return StudioResetPolicy.daily;
-      case 'weekly':
-        return StudioResetPolicy.weekly;
       case 'monthly':
         return StudioResetPolicy.monthly;
       default:
