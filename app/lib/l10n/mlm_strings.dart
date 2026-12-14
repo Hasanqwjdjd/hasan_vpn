@@ -1990,6 +1990,7 @@ const Map<String, String> kMlmStringsEn = {
   'home_openvpn': 'OpenVPN',
   'home_vpngate': 'VPN Gate',
   'home_urnetwork': 'URnetwork',
+  'home_mae': 'MAE',
   'home_outline': 'Outline',
   'home_psiphon': 'Psiphon',
   'home_quick': 'Quick Connect',

@@ -49,6 +49,7 @@ flutter:
     - assets/gt/
     - assets/vpngate_default_servers.csv
     - assets/vpngate_relay_worker.js
+    - assets/mae/services.json
   fonts:
     - family: IRANSansX
       fonts:
