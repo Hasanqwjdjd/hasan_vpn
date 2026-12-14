@@ -28,20 +28,21 @@ QR، مسیریابی، گیم بوستر، استور، ویجت، پشتیبا
 | ۹ | GitHub Tunnel ✅ | ۸ فایل | انجام شد: `github_tunnel.dart` (ساخت مخزن، گذاشتن فایل‌های runner، dispatch workflow، انتظار session.json، باز کردن sealed session با X25519+HKDF+AES-GCM، ساخت کانفیگ Xray) + `gh_tunnel_screen.dart` + assets `assets/gt/` + مقصد `ghtunnel` + ۳ تست. اجرا واقعی تست نشده است. | متوسط |
 | ۱۰ | MAE | ۲۶ فایل | نیازمند یک کار جدا: موتور سیاست (۲۶ فایل، ۵۵۰۰+ خط) + ورکر کلادفلر برای خروجی. حساب کلادفلر اکنون در برنامه پشتیبانی می‌شود (cf_accounts)، پس پایه آماده است. پورت کامل در یک گام شدنی نیست. | زیاد |
 | ۱۱ | Config Studio | ۴۲ فایل | نیازمند یک کار جدا: ورکر + پنل مدیریت کاربر و حجم (۴۲ فایل). حساب کلادفلر پشتیبانی می‌شود. پورت کامل در یک گام شدنی نیست. | زیاد |
-| ۱۲ | OpenVPN | ۱۶ فایل | کتابخانهٔ آماده موجود نیست: رابط اندروید MLM (`libmlmopenvpn.so`، `apiVersion()==1`) باید از سورس OpenVPN 3 ساخته شود. نسخه‌های قفل‌شده و مجوزها در `THIRD_PARTY_NATIVE.md` است. | زیاد |
-| ۱۳ | Amnezia | ۱۵ فایل | کتابخانهٔ `amneziawg-android` 2.1.13 از Maven Central گرفته شد و در `android-extra/libs/` است (Apache-2.0). برای اتصال، پروژهٔ اندروید باید آن را در Gradle بیاورد؛ آن پروژه در این مخزن نیست. | زیاد |
+| ۱۲ | OpenVPN | ۱۶ فایل | کتابخانه پیدا شد: `io.github.tim06:openvpn:1.1.3` (Apache-2.0، مخزن tim06/VPNProtocols) در `android-extra/libs/openvpn-1.1.3.aar`؛ شامل `libovpn3.so` و کلاس‌های کامل OpenVPN. باقی: کپی AAR در گردش‌کار، وابستگی‌ها، و نوشتن VpnService. | زیاد |
+| ۱۳ | Amnezia | ۱۵ فایل | کتابخانه در `android-extra/libs/amneziawg-android-2.1.13.aar` (Maven Central، Apache-2.0). باقی: کپی در گردش‌کار، وابستگی‌ها، نوشتن VpnService. | زیاد |
 | ۱۴ | VPngate | ۱۱ فایل | فهرست سرورها + OpenVPN (وابسته به ۱۲). | زیاد |
-| ۱۵ | URnetwork | ۱ فایل | برنامهٔ Go در `mlm/third_party/urnetwork-core` است؛ ساخت به Go 1.26 و کلون مخزن‌های قفل‌شده نیاز دارد (حدود ۴۸ مگابایت، فقط arm64). | زیاد |
+| ۱۵ | URnetwork | ۱ فایل | ساخته شد: `android-extra/libs/liburnetwork-arm64.so` (۴۸ مگابایت، MPL-2.0) از سورس قفل‌شدهٔ urnetwork. باقی: سرویس کاتلین برای اجرای آن و رابط Dart. | زیاد |
 | ۱۶ | اشتراک LAN | ۳ فایل | پروکسی محلی + PAC در اندروید. | متوسط |
 | ۱۷ | گره (پیام‌رسان) | فورک تلگرام + هستهٔ Rust | پروژه‌ای در اندازهٔ یک برنامهٔ جدا. | بسیار زیاد |
 
 ## نکته‌های مهم
 
 - موتورهای ۱۲ تا ۱۵ بدون کتابخانهٔ native کار نمی‌کنند. وضعیت هر کتابخانه در
-  `THIRD_PARTY_NATIVE.md` است: Amnezia آماده است، OpenVPN و URnetwork باید ساخته
-  شوند، WSNet منتشر نشده.
-- پوشهٔ اندروید برنامه (با `build.gradle` و `jniLibs`) در این مخزن نیست. هر کار
-  native باید در همان پروژه انجام شود و اینجا فقط فایل و سند آماده می‌شود.
+  `THIRD_PARTY_NATIVE.md` است: Amnezia و OpenVPN و URnetwork آماده‌اند، WSNet
+  منتشر نشده.
+- ساخت APK در `.github/workflows/build-apk.yml` انجام می‌شود: پروژهٔ اندروید با
+  `flutter create` ساخته می‌شود و `android-extra/kotlin`، `jniLibs` و `res` در آن
+  کپی می‌شوند. پوشهٔ `android-extra/libs` باید در همان گردش‌کار کپی شود.
 - هر موتور پس از کدنویسی باید روی گوشی واقعی آزموده شود؛ شبیه‌ساز جای تست تونل
   را نمی‌گیرد.
 - مجوز MLM، GPL-3.0 با الزام ذکر منبع mlmvpn است. با افزودن کد آن، این شرط شامل
