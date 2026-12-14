@@ -35,6 +35,7 @@ import '../screens/openvpn_screen.dart';
 import '../screens/vpngate_screen.dart';
 import '../screens/urnetwork_screen.dart';
 import '../screens/mae_screen.dart';
+import '../screens/config_studio_screen.dart';
 
 /// رجیستری مقصدهای صفحه‌خانه — پورت `ui/home/HomeDestinations.kt`.
 /// هر فاز تایل‌های جدید را اینجا اضافه می‌کند؛ فقط مقصدهایی که
@@ -140,6 +141,13 @@ final List<Destination> kDestinations = [
     art: const TileArt.glyph(Icons.travel_explore),
     tint: Ios.tileIndigo,
     builder: (_) => const MaeScreen(),
+  ),
+  Destination(
+    id: 'configstudio',
+    stringKey: 'home_configstudio',
+    art: const TileArt.glyph(Icons.tune),
+    tint: Ios.tileTeal,
+    builder: (_) => const ConfigStudioScreen(),
   ),
   Destination(
     id: 'urnetwork',
@@ -338,6 +346,7 @@ const List<String> kBoardDefault = [
   'vpngate',
   'urnetwork',
   'mae',
+  'configstudio',
   'outline',
   'npv',
   'doctor',
