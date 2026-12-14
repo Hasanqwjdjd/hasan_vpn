@@ -143,7 +143,7 @@ jobs:
 
           # Patch gradle-wrapper.properties: bump Gradle from 8.3 to 8.9
           WRAPPER="build_src/android/gradle/wrapper/gradle-wrapper.properties"
-          sed -i 's|gradle-8.3-all.zip|gradle-8.9-all.zip|g; s|gradle-8.3-bin.zip|gradle-8.9-all.zip|g' "$WRAPPER"
+          sed -i 's|gradle-8.3-all.zip|gradle-8.11.1-all.zip|g; s|gradle-8.3-bin.zip|gradle-8.11.1-all.zip|g' "$WRAPPER"
           echo "----- gradle-wrapper.properties -----"
           cat "$WRAPPER"
 
@@ -159,7 +159,7 @@ jobs:
           )
           text = text.replace(
               'com.android.application" version "8.1.0"',
-              'com.android.application" version "8.7.0"'
+              'com.android.application" version "8.9.1"'
           )
           mirrors = '''        maven { url "https://maven.aliyun.com/repository/google" }
                   maven { url "https://maven.aliyun.com/repository/public" }
@@ -171,7 +171,7 @@ jobs:
 
           with open(path, "w") as f:
               f.write(text)
-          print("✅ settings.gradle patched (Kotlin 2.1.0, AGP 8.7.0, Aliyun mirrors)")
+          print("✅ settings.gradle patched (Kotlin 2.1.0, AGP 8.9.1, Aliyun mirrors)")
           PYEOF
           cat build_src/android/settings.gradle
 
@@ -327,7 +327,7 @@ jobs:
 
           android {
               namespace = "com.hasan.hasan_vpn"
-              compileSdk = 35
+              compileSdk = 36
               ndkVersion = "27.0.12077973"
 
               compileOptions {
