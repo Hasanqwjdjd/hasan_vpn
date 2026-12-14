@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
     private val sanctionChannel = "com.hasan.hasan_vpn/sanction"
     private val amneziaChannel = "com.hasan.hasan_vpn/amnezia"
     private val openVpnChannel = "com.hasan.hasan_vpn/openvpn"
+    private val urnetworkChannel = "com.hasan.hasan_vpn/urnetwork"
 
     private var widgetChannelRef: MethodChannel? = null
 
@@ -676,6 +677,31 @@ class MainActivity : FlutterActivity() {
                     "stop" -> background({ OpenVpnHost.stop(applicationContext) }) {
                         result.success(it)
                     }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // ── URnetwork — هستهٔ liburnetwork.so به‌صورت پردازهٔ فرزند ──
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, urnetworkChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "create" -> background({ UrnetworkService.create(applicationContext) }) {
+                        result.success(it)
+                    }
+                    "start" -> {
+                        val port = call.argument<Int>("port") ?: 0
+                        if (port <= 0) {
+                            result.error("bad_args", "port is missing", null)
+                        } else {
+                            result.success(UrnetworkService.start(applicationContext, port))
+                        }
+                    }
+                    "status" -> result.success(UrnetworkService.status())
+                    "stop" -> {
+                        UrnetworkService.stop(applicationContext)
+                        result.success(true)
+                    }
+                    "hasAccount" -> result.success(UrnetworkService.hasAccount(applicationContext))
                     else -> result.notImplemented()
                 }
             }

@@ -58,6 +58,7 @@ object NotificationHelper {
     const val ID_XRAY = 4244  // برای XrayVPNService (forked plugin)
     const val ID_GEPH = 4246
     const val ID_LANTERN = 4247 // سرویس هستهٔ Lantern (SDK رسمی، فاز P2d)
+    const val ID_URNETWORK = 4248 // سرویس هستهٔ URnetwork
 
     /// ساخت/به‌روزرسانی کانال + پاک کردن کانال‌های قدیمی. idempotent.
     fun ensureChannel(context: Context) {

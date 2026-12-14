@@ -205,6 +205,7 @@ jobs:
           cp -f android-extra/kotlin/LanternService.kt "$KT_DIR/LanternService.kt"
           cp -f android-extra/kotlin/AmneziaService.kt "$KT_DIR/AmneziaService.kt"
           cp -f android-extra/kotlin/OpenVpnHost.kt "$KT_DIR/OpenVpnHost.kt"
+          cp -f android-extra/kotlin/UrnetworkService.kt "$KT_DIR/UrnetworkService.kt"
           cp -f android-extra/kotlin/WidgetHeadlessActivity.kt "$KT_DIR/WidgetHeadlessActivity.kt"
           cp -f android-extra/kotlin/NotificationHelper.kt "$KT_DIR/NotificationHelper.kt"
           cp -f android-extra/kotlin/PsiphonRuntimeService.kt "$KT_DIR/PsiphonRuntimeService.kt"
@@ -517,6 +518,16 @@ jobs:
                       <action android:name="android.net.VpnService" />
                   </intent-filter>
               </service>
+          """
+              text = text.replace("</application>", svc + "</application>", 1)
+
+          # URnetwork — پردازهٔ فرزند هسته، با همان سرویس foreground.
+          if 'com.hasan.hasan_vpn.UrnetworkService' not in text:
+              svc = """    <service
+                  android:name="com.hasan.hasan_vpn.UrnetworkService"
+                  android:enabled="true"
+                  android:exported="false"
+                  android:foregroundServiceType="specialUse" />
           """
               text = text.replace("</application>", svc + "</application>", 1)
 
