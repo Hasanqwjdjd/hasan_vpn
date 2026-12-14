@@ -221,6 +221,109 @@ class CfApi {
         token: a.token);
   }
 
+  // ── Config Studio ──
+
+  /// همهٔ اسکریپت‌های Worker این حساب.
+  Future<List<Map<String, Object?>>> workers(CfAccount a) async {
+    final r = await _send('GET', '/accounts/${a.accountId}/workers/scripts',
+        token: a.token);
+    final list = r['result'];
+    return <Map<String, Object?>>[
+      if (list is List)
+        for (final e in list)
+          if (e is Map) e.cast<String, Object?>(),
+    ];
+  }
+
+  /// زیردامنهٔ موجود، یا رشتهٔ خالی. برخلاف [subdomain] چیزی نمی‌سازد.
+  Future<String> existingSubdomain(CfAccount a) async {
+    final r = await _send('GET', '/accounts/${a.accountId}/workers/subdomain',
+        token: a.token);
+    final res = r['result'];
+    return res is Map ? (res['subdomain'] ?? '').toString() : '';
+  }
+
+  /// تنظیمات و بایندینگ‌های یک اسکریپت. `null` یعنی اسکریپتی با این نام نیست.
+  Future<Map<String, Object?>?> scriptSettings(
+      CfAccount a, String script) async {
+    try {
+      final r = await _send(
+          'GET', '/accounts/${a.accountId}/workers/scripts/$script/settings',
+          token: a.token);
+      final res = r['result'];
+      return res is Map ? res.cast<String, Object?>() : null;
+    } on CfError catch (e) {
+      if (e.kind == 'invalid') return null;
+      rethrow;
+    }
+  }
+
+  /// راز اسکریپت را می‌نویسد. این تنها راه عوض کردن راز موجود است؛ آپلود
+  /// multipart رازِ از پیش موجود را نگه می‌دارد و مقدار تازه را دور می‌ریزد.
+  Future<bool> putSecret(
+      CfAccount a, String script, String name, String value) async {
+    try {
+      await _send('PUT',
+          '/accounts/${a.accountId}/workers/scripts/$script/secrets',
+          token: a.token,
+          json: {'name': name, 'text': value, 'type': 'secret_text'});
+      return true;
+    } on CfError {
+      return false;
+    }
+  }
+
+  /// دیتابیس‌های D1 این حساب.
+  Future<List<Map<String, Object?>>> d1Databases(CfAccount a) async {
+    final r = await _send('GET', '/accounts/${a.accountId}/d1/database?per_page=100',
+        token: a.token);
+    final list = r['result'];
+    return <Map<String, Object?>>[
+      if (list is List)
+        for (final e in list)
+          if (e is Map) e.cast<String, Object?>(),
+    ];
+  }
+
+  /// دیتابیس D1 می‌سازد و شناسه‌اش را برمی‌گرداند، یا `null`.
+  Future<String?> createD1(CfAccount a, String name) async {
+    final r = await _send('POST', '/accounts/${a.accountId}/d1/database',
+        token: a.token, json: {'name': name});
+    final res = r['result'];
+    final id = res is Map ? (res['uuid'] ?? '').toString() : '';
+    return id.isEmpty ? null : id;
+  }
+
+  /// آپلود ماژول با فرادادهٔ کامل (بایندینگ، مهاجرت Durable Object).
+  /// [putWorker] برای Workerهای ساده است و مهاجرت نمی‌فرستد.
+  Future<void> putWorkerRaw(
+    CfAccount a,
+    String script, {
+    required String moduleName,
+    required String module,
+    required Map<String, Object?> metadata,
+  }) async {
+    final boundary = _boundary();
+    final body = BytesBuilder(copy: false)
+      ..add(utf8.encode('--$boundary\r\n'
+          'Content-Disposition: form-data; name="metadata"\r\n'
+          'Content-Type: application/json\r\n\r\n'
+          '${jsonEncode(metadata)}\r\n'
+          '--$boundary\r\n'
+          'Content-Disposition: form-data; name="$moduleName"; '
+          'filename="$moduleName"\r\n'
+          'Content-Type: application/javascript+module\r\n\r\n'))
+      ..add(utf8.encode(module))
+      ..add(utf8.encode('\r\n--$boundary--\r\n'));
+    await _send(
+      'PUT',
+      '/accounts/${a.accountId}/workers/scripts/$script',
+      token: a.token,
+      body: body.takeBytes(),
+      contentType: 'multipart/form-data; boundary=$boundary',
+    );
+  }
+
   static String _boundary() {
     final rnd = Random.secure();
     final bytes = List<int>.generate(12, (_) => rnd.nextInt(256));

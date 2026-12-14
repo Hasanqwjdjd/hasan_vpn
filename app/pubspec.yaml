@@ -50,6 +50,7 @@ flutter:
     - assets/vpngate_default_servers.csv
     - assets/vpngate_relay_worker.js
     - assets/mae/services.json
+    - assets/mlm_worker.js
   fonts:
     - family: IRANSansX
       fonts:

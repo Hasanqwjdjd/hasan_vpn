@@ -3,10 +3,13 @@ import 'package:flutter/services.dart';
 
 import '../controllers/servers.dart';
 import '../l10n/s.dart';
+import '../models/cf_account.dart';
 import '../models/studio_draft.dart';
 import '../models/studio_spec.dart';
+import '../services/cf_accounts.dart';
 import '../services/link_parser.dart';
 import '../services/studio_builder.dart';
+import '../services/studio_engine.dart';
 import '../services/studio_templates.dart';
 import '../ui/kit/ios_kit.dart';
 import '../ui/theme/ios_palette.dart';
@@ -32,6 +35,66 @@ class _ConfigStudioScreenState extends State<ConfigStudioScreen> {
   final _remark = TextEditingController();
 
   String? _link;
+
+  // موتور روی کلادفلر
+  List<CfAccount> _accounts = const <CfAccount>[];
+  CfAccount? _account;
+  StudioInstallation? _install;
+  bool _busy = false;
+  String _step = '';
+  String? _engineError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEngine();
+  }
+
+  Future<void> _loadEngine() async {
+    await CfAccountStore.instance.load();
+    await StudioEngineStore.instance.load();
+    if (!mounted) return;
+    final accounts = CfAccountStore.instance.accounts;
+    final account = accounts.isEmpty ? null : accounts.first;
+    setState(() {
+      _accounts = accounts;
+      _account = account;
+      _install = account == null
+          ? null
+          : StudioEngineStore.instance.get(account.accountId);
+    });
+  }
+
+  Future<void> _installEngine() async {
+    final account = _account;
+    if (account == null || _busy) return;
+    setState(() {
+      _busy = true;
+      _engineError = null;
+      _step = '';
+    });
+    final result = await StudioEngine().install(
+      account,
+      onProgress: (percent, step) {
+        if (!mounted) return;
+        setState(() => _step = '$step · $percent%');
+      },
+    );
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _step = '';
+      if (result.isReady) {
+        _install = result.installation;
+      } else if (result.wouldDowngrade) {
+        _engineError = _t(
+            'موتور تازه‌تری نصب است (ساخت ${result.installedBuild}) از نسخهٔ این برنامه (ساخت ${result.shippingBuild}). برنامه را به‌روز کن.',
+            'A newer engine is installed (build ${result.installedBuild}) than this app ships (build ${result.shippingBuild}). Update the app.');
+      } else {
+        _engineError = result.error;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -207,6 +270,65 @@ class _ConfigStudioScreenState extends State<ConfigStudioScreen> {
       title: 'Config Studio',
       onBack: () => Navigator.pop(context),
       children: [
+        SettingsGroup(
+          children: [
+            if (_account != null)
+              SettingsRow(
+                title: _t('حساب کلادفلر', 'Cloudflare account'),
+                chevron: false,
+                trailing: _Dropdown<CfAccount>(
+                  value: _account!,
+                  items: _accounts,
+                  label: (a) => a.name.isEmpty ? a.accountId : a.name,
+                  onChanged: (a) => setState(() {
+                    if (a == null) return;
+                    _account = a;
+                    _install = StudioEngineStore.instance.get(a.accountId);
+                    _engineError = null;
+                  }),
+                ),
+              ),
+            SettingsActionRow(
+              icon: Icons.cloud_upload,
+              iconColor: pal.teal,
+              busy: _busy,
+              title: _install == null
+                  ? _t('نصب موتور روی کلادفلر', 'Install the engine on Cloudflare')
+                  : _t('تعمیر یا به‌روزرسانی موتور',
+                      'Repair or update the engine'),
+              onTap: _account == null || _busy ? null : _installEngine,
+            ),
+          ],
+        ),
+        if (_accounts.isEmpty)
+          SettingsFooter(_t(
+              'برای نصب موتور، اول یک حساب کلادفلر در تب «ابری» وصل کن.',
+              'To install the engine, first connect a Cloudflare account in the Cloud tab.')),
+        if (_step.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(_step,
+                textDirection: TextDirection.ltr,
+                style: TextStyle(color: pal.textMuted, fontSize: 12)),
+          ),
+        if (_engineError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(_engineError!,
+                style: TextStyle(color: pal.red, fontSize: 12)),
+          ),
+        if (_install != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: SelectableText(
+              '${_install!.workerUrl}\n'
+              'build ${_install!.build} · '
+              '${_install!.deviceLimits ? _t('محدودیت دستگاه: اعمال می‌شود', 'device limits: enforced') : _t('محدودیت دستگاه: فقط ثبت می‌شود', 'device limits: recorded only')}'
+              '${_install!.adopted ? ' · ${_t('نصب موجود پذیرفته شد', 'adopted an existing install')}' : ''}',
+              textDirection: TextDirection.ltr,
+              style: TextStyle(color: pal.textMuted, fontSize: 11, height: 1.5),
+            ),
+          ),
         SettingsGroup(
           children: [
             SettingsRow(
