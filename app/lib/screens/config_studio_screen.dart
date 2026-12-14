@@ -11,6 +11,7 @@ import '../services/link_parser.dart';
 import '../services/studio_builder.dart';
 import '../services/studio_engine.dart';
 import '../services/studio_templates.dart';
+import 'studio_users_screen.dart';
 import '../ui/kit/ios_kit.dart';
 import '../ui/theme/ios_palette.dart';
 
@@ -317,6 +318,18 @@ class _ConfigStudioScreenState extends State<ConfigStudioScreen> {
             child: Text(_engineError!,
                 style: TextStyle(color: pal.red, fontSize: 12)),
           ),
+        if (_install != null)
+          SettingsGroup(children: [
+            SettingsActionRow(
+              icon: Icons.people_alt_outlined,
+              iconColor: pal.blue,
+              title: _t('کاربران این نصب', 'Users on this install'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) =>
+                    StudioUsersScreen(installation: _install!),
+              )),
+            ),
+          ]),
         if (_install != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

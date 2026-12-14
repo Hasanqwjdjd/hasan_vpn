@@ -1,0 +1,302 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import '../models/studio_user.dart';
+import 'studio_engine.dart';
+
+/// پاسخ خام یک درخواست، تا آزمون بتواند شبکه را کنار بگذارد.
+class StudioHttpReply {
+  const StudioHttpReply(this.status, this.body);
+  final int status;
+  final String body;
+}
+
+typedef StudioTransport = Future<StudioHttpReply> Function(
+  String method,
+  Uri url,
+  Map<String, String> headers,
+  Object? body,
+);
+
+class StudioResult<T> {
+  const StudioResult.ok(this.value)
+      : code = null,
+        httpStatus = 0,
+        detail = null;
+
+  const StudioResult.err(this.code, {this.httpStatus = 0, this.detail})
+      : value = null;
+
+  final T? value;
+
+  /// کد پایدار موتور (`username_taken`، `unauthorized`، ...) یا `network`.
+  final String? code;
+  final int httpStatus;
+  final String? detail;
+
+  bool get isOk => code == null;
+
+  StudioResult<R> map<R>(R Function(T value) f) =>
+      isOk ? StudioResult<R>.ok(f(value as T)) : StudioResult<R>.err(code!);
+}
+
+/// گفت‌وگو با موتور یک نصب Config Studio.
+///
+/// پورت `StudioHttpApi.kt`. تنها جایی که می‌داند سیم چه شکلی است؛ صفحه‌ها فقط
+/// مدل [StudioUser] و کد خطا می‌بینند.
+class StudioClient {
+  StudioClient(this.installation, {StudioTransport? transport})
+      : _transport = transport ?? _httpTransport;
+
+  final StudioInstallation installation;
+  final StudioTransport _transport;
+
+  static const Duration _timeout = Duration(seconds: 40);
+
+  String? get baseUrl {
+    final url = installation.workerUrl.trim();
+    final route = installation.apiRoute.trim();
+    if (url.isEmpty || route.isEmpty) return null;
+    return '${url.replaceFirst(RegExp(r'/+$'), '')}/$route/v1';
+  }
+
+  /// کد را از پاکت خطا می‌خواند؛ کد HTTP تنها `username_taken` و
+  /// `bootstrap_used` را در «409» یکی می‌کند.
+  static String? errorCode(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map) {
+        final err = decoded['error'];
+        if (err is Map) {
+          final code = (err['code'] ?? '').toString();
+          if (code.isNotEmpty) return code;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<StudioResult<Map<String, Object?>>> _call(
+    String method,
+    String path, {
+    Object? body,
+    bool auth = true,
+  }) async {
+    final root = baseUrl;
+    if (root == null) {
+      return const StudioResult.err('not_configured',
+          detail: 'no worker url or api route on this installation');
+    }
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (body != null) 'Content-Type': 'application/json; charset=utf-8',
+      if (auth) 'Authorization': 'Bearer ${installation.bearer}',
+    };
+    try {
+      final reply = await _transport(method, Uri.parse('$root$path'),
+          headers, body);
+      if (reply.status < 200 || reply.status >= 300) {
+        return StudioResult.err(
+          errorCode(reply.body) ?? 'http_${reply.status}',
+          httpStatus: reply.status,
+          detail: reply.body.length > 400
+              ? reply.body.substring(0, 400)
+              : reply.body,
+        );
+      }
+      if (reply.body.trim().isEmpty) {
+        return const StudioResult.ok(<String, Object?>{});
+      }
+      final decoded = jsonDecode(reply.body);
+      if (decoded is! Map) {
+        return StudioResult.err('malformed_response',
+            httpStatus: reply.status);
+      }
+      return StudioResult.ok(decoded.cast<String, Object?>());
+    } catch (_) {
+      // نرسیدن به موتور با «موتور رد کرد» یکی نیست: یکی دوباره کوشیده
+      // می‌شود، دیگری دستور می‌خواهد.
+      return const StudioResult.err('network');
+    }
+  }
+
+  Future<StudioResult<StudioDashboard>> dashboard() =>
+      _call('GET', '/dashboard').then((r) => r.isOk
+          ? StudioResult<StudioDashboard>.ok(
+              StudioDashboard.fromWire(r.value!))
+          : StudioResult<StudioDashboard>.err(r.code!));
+
+  Future<StudioResult<StudioUserPage>> listUsers({
+    String? cursor,
+    int limit = 50,
+    String? query,
+    String? status,
+  }) {
+    final q = StringBuffer('?limit=$limit');
+    if (cursor != null && cursor.isNotEmpty) {
+      q.write('&cursor=${Uri.encodeQueryComponent(cursor)}');
+    }
+    if (query != null && query.trim().isNotEmpty) {
+      q.write('&q=${Uri.encodeQueryComponent(query.trim())}');
+    }
+    if (status != null && status.isNotEmpty) {
+      q.write('&status=${Uri.encodeQueryComponent(status)}');
+    }
+    return _call('GET', '/users$q').then((r) {
+      if (!r.isOk) return StudioResult<StudioUserPage>.err(r.code!);
+      final raw = (r.value!['items'] as List?) ?? const [];
+      return StudioResult<StudioUserPage>.ok(StudioUserPage(
+        items: <StudioUser>[
+          for (final e in raw)
+            if (e is Map)
+              if (StudioUser.fromWire(
+                      e.cast<String, Object?>(), installation.accountId) !=
+                  null)
+                StudioUser.fromWire(
+                    e.cast<String, Object?>(), installation.accountId)!,
+        ],
+        nextCursor: r.value!['next_cursor']?.toString(),
+      ));
+    });
+  }
+
+  Future<StudioResult<StudioUser>> createUser({
+    required String username,
+    required StudioPolicy policy,
+    String? note,
+    List<String> tags = const <String>[],
+    String? planId,
+  }) {
+    final body = <String, Object?>{
+      'username': username,
+      if (note != null && note.isNotEmpty) 'note': note,
+      if (tags.isNotEmpty) 'tags': tags,
+      if (planId != null && planId.isNotEmpty) 'plan_id': planId,
+      'policy': policy.toBody(),
+    };
+    return _call('POST', '/users', body: body)
+        .then(_userResult);
+  }
+
+  Future<StudioResult<StudioUser>> getUser(String id) =>
+      _call('GET', '/users/${Uri.encodeComponent(id)}').then(_userResult);
+
+  Future<StudioResult<StudioUser>> setEnabled(String id, bool enabled) =>
+      _call('POST',
+              '/users/${Uri.encodeComponent(id)}:${enabled ? 'enable' : 'disable'}')
+          .then(_userResult);
+
+  /// تمدید. `addDays` می‌تواند منفی باشد و هدیهٔ اشتباه را پس بگیرد، بدون
+  /// حذف کردن کاربر — که لینکش را از بین می‌برد.
+  Future<StudioResult<StudioUser>> renew(
+    String id, {
+    int? addDays,
+    int? addBytes,
+    String mode = 'extend',
+    String? planId,
+  }) {
+    final body = <String, Object?>{
+      if (planId != null && planId.isNotEmpty) 'plan_id': planId,
+      if (addDays != null) 'add_days': addDays,
+      if (addBytes != null) 'add_bytes': addBytes,
+      'mode': mode,
+    };
+    return _call('POST', '/users/${Uri.encodeComponent(id)}:renew',
+            body: body)
+        .then(_userResult);
+  }
+
+  /// تغییر سیاست. فقط همان چیزی فرستاده می‌شود که عوض می‌شود.
+  Future<StudioResult<StudioUser>> patchPolicy(
+    String id,
+    StudioPolicy policy, {
+    Set<String> clear = const <String>{},
+  }) =>
+      _call('PATCH', '/users/${Uri.encodeComponent(id)}',
+              body: {'policy': policy.toBody(clear: clear)})
+          .then(_userResult);
+
+  /// حذف. سنگ‌قبر می‌ماند تا گرفتن همگام‌سازی پاک شدنی را از دست ندهد.
+  Future<StudioResult<bool>> deleteUser(String id) =>
+      _call('DELETE', '/users/${Uri.encodeComponent(id)}')
+          .then((r) => r.isOk
+              ? const StudioResult<bool>.ok(true)
+              : StudioResult<bool>.err(r.code!, httpStatus: r.httpStatus));
+
+  Future<StudioResult<StudioSubscription>> subscription(String id) =>
+      _call('GET', '/users/${Uri.encodeComponent(id)}/subscription').then((r) {
+        if (!r.isOk) {
+          return StudioResult<StudioSubscription>.err(r.code!);
+        }
+        final sub = StudioSubscription.fromWire(r.value!);
+        return sub == null
+            ? const StudioResult<StudioSubscription>.err('not_found')
+            : StudioResult<StudioSubscription>.ok(sub);
+      });
+
+  Future<StudioResult<StudioSubscription>> rotateSubscription(String id) =>
+      _call('POST', '/users/${Uri.encodeComponent(id)}:rotate-subscription')
+          .then((r) {
+        if (!r.isOk) {
+          return StudioResult<StudioSubscription>.err(r.code!);
+        }
+        final sub = StudioSubscription.fromWire(r.value!);
+        return sub == null
+            ? const StudioResult<StudioSubscription>.err('not_found')
+            : StudioResult<StudioSubscription>.ok(sub);
+      });
+
+  StudioResult<StudioUser> _userResult(
+      StudioResult<Map<String, Object?>> r) {
+    if (!r.isOk) return StudioResult<StudioUser>.err(r.code!);
+    final user =
+        StudioUser.fromWire(r.value!, installation.accountId);
+    return user == null
+        ? const StudioResult<StudioUser>.err('malformed_response')
+        : StudioResult<StudioUser>.ok(user);
+  }
+
+  static Future<StudioHttpReply> _httpTransport(
+    String method,
+    Uri url,
+    Map<String, String> headers,
+    Object? body,
+  ) async {
+    final client = HttpClient()..connectionTimeout = _timeout;
+    try {
+      final req = await client.openUrl(method, url).timeout(_timeout);
+      headers.forEach(req.headers.set);
+      if (body != null) {
+        final raw = utf8.encode(jsonEncode(body));
+        req.headers.contentLength = raw.length;
+        req.add(raw);
+      }
+      final res = await req.close().timeout(_timeout);
+      final text = await res
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_timeout);
+      return StudioHttpReply(res.statusCode, text);
+    } finally {
+      client.close(force: true);
+    }
+  }
+}
+
+/// خواندن یک عدد بایتی برای نمایش: `۸۷۴ مگابایت`.
+String formatStudioBytes(int bytes, {bool fa = true}) {
+  const units = <String>['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت', 'ترابایت'];
+  const unitsEn = <String>['B', 'KB', 'MB', 'GB', 'TB'];
+  var value = bytes.toDouble();
+  var unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  final rounded = unit == 0
+      ? value.toStringAsFixed(0)
+      : (value >= 100 ? value.toStringAsFixed(0) : value.toStringAsFixed(1));
+  final name = fa ? units[unit] : unitsEn[unit];
+  return '$rounded $name';
+}
