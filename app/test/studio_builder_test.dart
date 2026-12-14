@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hasan_vpn/models/studio_draft.dart';
 import 'package:hasan_vpn/models/studio_spec.dart';
+import 'package:hasan_vpn/services/link_parser.dart';
 import 'package:hasan_vpn/services/studio_builder.dart';
 import 'package:hasan_vpn/services/studio_templates.dart';
 
@@ -193,6 +194,38 @@ void main() {
       PathProblem.reserved,
     );
     expect(const ConfigDraft(customPath: '/mine').pathProblem(), isNull);
+  });
+
+  test('every link the studio makes parses back into a server', () {
+    for (final shape in ConfigShape.values) {
+      final settings = <String, String>{
+        'path': shape.supportsRouteKey ? '/sub' : '/',
+        'host': 'edge.example.com',
+        if (shape.transport == TransportType.xhttp) 'mode': 'packet-up',
+      };
+      final spec = ConfigSpec(
+        protocol: ProtocolProfile(shape.protocol, _uuid),
+        transport: TransportProfile(shape.transport, settings: settings),
+        security: SecurityProfile(
+          SecurityType.tls,
+          sni: 'edge.example.com',
+          fingerprint: 'chrome',
+          alpn: shape.alpnIsAChoice
+              ? const <String>['h2', 'http/1.1']
+              : const <String>[],
+        ),
+        host: 'edge.example.com',
+        port: 443,
+        remark: 'studio line',
+      );
+      final uri = StudioBuilder.buildUri(spec);
+      final server = LinkParser.parse(uri, id: 'studio_test');
+      expect(server, isNotNull, reason: '${shape.label} did not parse');
+      expect(server!.protocol.name, shape.protocol.name);
+      expect(server.host, 'edge.example.com');
+      expect(server.port, 443);
+      expect(server.shareLink, isNotEmpty);
+    }
   });
 }
 

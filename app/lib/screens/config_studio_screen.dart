@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../controllers/servers.dart';
 import '../l10n/s.dart';
 import '../models/studio_draft.dart';
 import '../models/studio_spec.dart';
+import '../services/link_parser.dart';
 import '../services/studio_builder.dart';
 import '../services/studio_templates.dart';
 import '../ui/kit/ios_kit.dart';
@@ -152,6 +154,40 @@ class _ConfigStudioScreenState extends State<ConfigStudioScreen> {
     return out;
   }
 
+  /// لینک ساخته‌شده از همان مسیر افزودن لینک دستی رد می‌شود.
+  ///
+  /// `addFromLink` لینک را با `LinkParser` می‌خواند و شناسهٔ پایدار می‌سازد، پس
+  /// ساختن دوباره همان کانفیگ سرور تکراری نمی‌سازد و «۰ افزوده شد» یعنی
+  /// از قبل در فهرست است.
+  Future<void> _saveLink() async {
+    final link = _link;
+    if (link == null) return;
+    // «۰ افزوده شد» دو معنا دارد: تکراری، یا لینکی که خوانده نمی‌شود. پیش از
+    // افزودن خوانده می‌شود تا پیام درست باشد.
+    if (LinkParser.parse(link, id: 'studio_check') == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: IosPal.of(context).card,
+        content: Text(_t('این لینک خوانده نشد؛ چیزی اضافه نشد',
+            'The app could not read this link; nothing was added'),
+            style: const TextStyle(color: Colors.white)),
+      ));
+      return;
+    }
+    final added = await ServerRepository.instance.addFromLink(link);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      backgroundColor: IosPal.of(context).card,
+      content: Text(
+        added > 0
+            ? _t('به فهرست سرورها اضافه شد', 'Added to the server list')
+            : _t('این لینک از قبل در فهرست هست',
+                'This link is already in the list'),
+        style: const TextStyle(color: Colors.white),
+      ),
+    ));
+  }
+
   Future<void> _copy(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
@@ -281,6 +317,13 @@ class _ConfigStudioScreenState extends State<ConfigStudioScreen> {
                 iconColor: pal.blue,
                 title: _t('کپی لینک', 'Copy the link'),
                 onTap: () => _copy(_link!),
+              ),
+            if (_link != null)
+              SettingsActionRow(
+                icon: Icons.playlist_add,
+                iconColor: pal.green,
+                title: _t('افزودن به فهرست سرورها', 'Add to the server list'),
+                onTap: _saveLink,
               ),
           ],
         ),
