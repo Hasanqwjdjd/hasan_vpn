@@ -509,7 +509,7 @@ jobs:
                   android:process=":awg"
                   android:foregroundServiceType="specialUse" />
               <service
-                  android:name="org.amnezia.awg.backend.AbstractBackend\$VpnService"
+                  android:name="org.amnezia.awg.backend.AbstractBackend$VpnService"
                   android:enabled="true"
                   android:exported="false"
                   android:process=":awg"
