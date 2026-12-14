@@ -136,6 +136,9 @@ jobs:
           # کپی می‌شود تا بیلد به مکان دیگری وابسته نباشد؛ هش ثابت است.
           cp -f android-extra/libs/amneziawg-android-2.1.13.aar build_src/android/app/libs/
           echo "995f5329b94c29a5611026dbf827eab1f77614ab06382a56dd76e704a64d879a  build_src/android/app/libs/amneziawg-android-2.1.13.aar" | sha256sum -c -
+          # OpenVPN — کتابخانهٔ Android هستهٔ OpenVPN 3 (Apache-2.0).
+          cp -f android-extra/libs/openvpn-1.1.3.aar build_src/android/app/libs/
+          echo "a7c590f36cda78cd7ee0a2c44eeaa6b7b91e6290c9e416668b7e4c0c0c5a8322  build_src/android/app/libs/openvpn-1.1.3.aar" | sha256sum -c -
           cp hasan.keystore build_src/android/app/hasan.keystore
 
           # Patch gradle-wrapper.properties: bump Gradle from 8.3 to 8.9
@@ -201,6 +204,7 @@ jobs:
           cp -f android-extra/kotlin/GephService.kt "$KT_DIR/GephService.kt"
           cp -f android-extra/kotlin/LanternService.kt "$KT_DIR/LanternService.kt"
           cp -f android-extra/kotlin/AmneziaService.kt "$KT_DIR/AmneziaService.kt"
+          cp -f android-extra/kotlin/OpenVpnHost.kt "$KT_DIR/OpenVpnHost.kt"
           cp -f android-extra/kotlin/WidgetHeadlessActivity.kt "$KT_DIR/WidgetHeadlessActivity.kt"
           cp -f android-extra/kotlin/NotificationHelper.kt "$KT_DIR/NotificationHelper.kt"
           cp -f android-extra/kotlin/PsiphonRuntimeService.kt "$KT_DIR/PsiphonRuntimeService.kt"
@@ -392,6 +396,17 @@ jobs:
               implementation "com.squareup.okhttp3:okhttp-dnsoverhttps:5.1.0"
               implementation "com.squareup.okhttp3:okhttp:5.1.0"
               implementation "com.github.seancfoley:ipaddress:5.5.1"
+
+              // OpenVPN — وابستگی‌های AAR.
+              implementation "io.github.tim06:basevpnprotocols:1.1.0"
+              implementation "io.github.tim06:vpnstate:1.1.0"
+              implementation "io.github.tim06:vpnprotocolsnotification:1.1.0"
+              implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.8.2"
+              implementation "androidx.lifecycle:lifecycle-service:2.8.2"
+              implementation "androidx.datastore:datastore-preferences:1.1.1"
+              implementation "androidx.appcompat:appcompat:1.5.0"
+              implementation "org.jetbrains.kotlin:kotlin-parcelize-runtime:1.9.24"
+              implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
           }
           EOF
 

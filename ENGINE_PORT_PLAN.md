@@ -28,9 +28,9 @@ QR، مسیریابی، گیم بوستر، استور، ویجت، پشتیبا
 | ۹ | GitHub Tunnel ✅ | ۸ فایل | انجام شد: `github_tunnel.dart` (ساخت مخزن، گذاشتن فایل‌های runner، dispatch workflow، انتظار session.json، باز کردن sealed session با X25519+HKDF+AES-GCM، ساخت کانفیگ Xray) + `gh_tunnel_screen.dart` + assets `assets/gt/` + مقصد `ghtunnel` + ۳ تست. اجرا واقعی تست نشده است. | متوسط |
 | ۱۰ | MAE | ۲۶ فایل | نیازمند یک کار جدا: موتور سیاست (۲۶ فایل، ۵۵۰۰+ خط) + ورکر کلادفلر برای خروجی. حساب کلادفلر اکنون در برنامه پشتیبانی می‌شود (cf_accounts)، پس پایه آماده است. پورت کامل در یک گام شدنی نیست. | زیاد |
 | ۱۱ | Config Studio | ۴۲ فایل | نیازمند یک کار جدا: ورکر + پنل مدیریت کاربر و حجم (۴۲ فایل). حساب کلادفلر پشتیبانی می‌شود. پورت کامل در یک گام شدنی نیست. | زیاد |
-| ۱۲ | OpenVPN | ۱۶ فایل | کتابخانه پیدا شد: `io.github.tim06:openvpn:1.1.3` (Apache-2.0، مخزن tim06/VPNProtocols) در `android-extra/libs/openvpn-1.1.3.aar`؛ شامل `libovpn3.so` و کلاس‌های کامل OpenVPN. باقی: کپی AAR در گردش‌کار، وابستگی‌ها، و نوشتن VpnService. | زیاد |
+| ۱۲ | OpenVPN | ۱۶ فایل | انجام شد: `openvpn_profile.dart` (خواندن `.ovpn` و بررسی `remote`) + `openvpn_service.dart` + `openvpn_screen.dart` + `OpenVpnHost.kt` (کتابخانهٔ `io.github.tim06:openvpn` 1.1.3؛ تونل در پردازهٔ `:openvpn`) + کپی AAR و وابستگی‌ها در گردش‌کار + مقصد `openvpn` + ۱۰ تست. پروفایل با نام کاربری و رمز پشتیبانی نمی‌شود. اتصال واقعی آزموده نشده. | زیاد |
 | ۱۳ | Amnezia | ۱۵ فایل | انجام شد: `amnezia_profile.dart` (خواندن و بررسی کانفیگ و پارامترهای پنهان‌سازی) + `amnezia_service.dart` (پل کانال) + `amnezia_screen.dart` + `AmneziaService.kt` (تونل در پردازهٔ `:awg` با کتابخانهٔ `amneziawg-android` 2.1.13) + کپی AAR و وابستگی‌ها و سرویس‌های Manifest در گردش‌کار + مقصد `amnezia` + ۹ تست. اتصال واقعی روی گوشی آزموده نشده. | زیاد |
-| ۱۴ | VPngate | ۱۱ فایل | فهرست سرورها + OpenVPN (وابسته به ۱۲). | زیاد |
+| ۱۴ | VPngate | ۱۱ فایل | فهرست سرورها + OpenVPN (وابسته به ۱۲، که اکنون هست). باقی: فهرست سرورها و صفحه. | زیاد |
 | ۱۵ | URnetwork | ۱ فایل | ساخته شد: `android-extra/libs/liburnetwork-arm64.so` (۴۸ مگابایت، MPL-2.0) از سورس قفل‌شدهٔ urnetwork. باقی: سرویس کاتلین برای اجرای آن و رابط Dart. | زیاد |
 | ۱۶ | اشتراک LAN | ۳ فایل | پروکسی محلی + PAC در اندروید. | متوسط |
 | ۱۷ | گره (پیام‌رسان) | فورک تلگرام + هستهٔ Rust | پروژه‌ای در اندازهٔ یک برنامهٔ جدا. | بسیار زیاد |

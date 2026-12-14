@@ -31,6 +31,7 @@ import '../screens/fenix_screen.dart';
 import '../screens/gh_tunnel_screen.dart';
 import '../screens/tg_proxy_screen.dart';
 import '../screens/amnezia_screen.dart';
+import '../screens/openvpn_screen.dart';
 
 /// رجیستری مقصدهای صفحه‌خانه — پورت `ui/home/HomeDestinations.kt`.
 /// هر فاز تایل‌های جدید را اینجا اضافه می‌کند؛ فقط مقصدهایی که
@@ -115,6 +116,13 @@ final List<Destination> kDestinations = [
     art: const TileArt.glyph(Icons.shield_outlined),
     tint: Ios.tileTeal,
     builder: (_) => const AmneziaScreen(),
+  ),
+  Destination(
+    id: 'openvpn',
+    stringKey: 'home_openvpn',
+    art: const TileArt.glyph(Icons.lock_outline),
+    tint: Ios.tileOrange,
+    builder: (_) => const OpenVpnScreen(),
   ),
   Destination(
     id: 'warp_on_warp',
@@ -302,6 +310,7 @@ const List<String> kBoardDefault = [
   'masque',
   'wireguard',
   'amnezia',
+  'openvpn',
   'outline',
   'npv',
   'doctor',

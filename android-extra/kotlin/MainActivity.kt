@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
     private val gameBoosterChannel = "com.hasan.hasan_vpn/game_booster"
     private val sanctionChannel = "com.hasan.hasan_vpn/sanction"
     private val amneziaChannel = "com.hasan.hasan_vpn/amnezia"
+    private val openVpnChannel = "com.hasan.hasan_vpn/openvpn"
 
     private var widgetChannelRef: MethodChannel? = null
 
@@ -651,6 +652,28 @@ class MainActivity : FlutterActivity() {
                         result.success(it)
                     }
                     "stop" -> background({ AmneziaService.stop(applicationContext) }) {
+                        result.success(it)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // ── OpenVPN — کتابخانهٔ io.github.tim06:openvpn، تونل در :openvpn ──
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, openVpnChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        val config = call.argument<String>("config") ?: ""
+                        if (config.isEmpty()) {
+                            result.error("bad_args", "config is missing", null)
+                        } else {
+                            background({ OpenVpnHost.start(applicationContext, config) }) {
+                                result.success(it)
+                            }
+                        }
+                    }
+                    "status" -> result.success(OpenVpnHost.status())
+                    "stop" -> background({ OpenVpnHost.stop(applicationContext) }) {
                         result.success(it)
                     }
                     else -> result.notImplemented()
