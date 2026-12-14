@@ -356,7 +356,7 @@ jobs:
 
               defaultConfig {
                   applicationId = "com.hasan.hasan_vpn"
-                  minSdk = 23
+                  minSdk = 24
                   targetSdk = 35
                   versionCode = flutterVersionCode.toInteger()
                   versionName = flutterVersionName
