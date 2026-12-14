@@ -47,6 +47,8 @@ flutter:
     - assets/tiles/
     - assets/tgproxy_worker.js
     - assets/gt/
+    - assets/vpngate_default_servers.csv
+    - assets/vpngate_relay_worker.js
   fonts:
     - family: IRANSansX
       fonts:
