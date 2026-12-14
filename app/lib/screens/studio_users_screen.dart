@@ -7,6 +7,7 @@ import '../services/studio_client.dart';
 import '../services/studio_engine.dart';
 import '../ui/kit/ios_kit.dart';
 import '../ui/theme/ios_palette.dart';
+import 'studio_configs_screen.dart';
 
 /// کاربران یک نصب Config Studio: حجم، زمان، وضعیت.
 ///
@@ -316,6 +317,20 @@ class _StudioUsersScreenState extends State<StudioUsersScreen> {
                           color: IosPal.of(context).textMuted, fontSize: 12)),
                 ],
               ),
+            ),
+            SettingsActionRow(
+              icon: Icons.dns_outlined,
+              iconColor: IosPal.of(context).teal,
+              title: _t('کانفیگ‌ها', 'Configs'),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => StudioConfigsScreen(
+                    installation: widget.installation,
+                    user: u,
+                  ),
+                ));
+              },
             ),
             SettingsActionRow(
               icon: Icons.link,

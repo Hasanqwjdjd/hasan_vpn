@@ -142,6 +142,38 @@ void main() {
     expect(res.value, isTrue);
   });
 
+  test('a config create carries the template and the Trojan hash', () async {
+    Map<String, Object?>? sent;
+    final client = StudioClient(_install, transport: (m, u, h, b) async {
+      sent = b as Map<String, Object?>;
+      return const StudioHttpReply(200, '{"id":"c1","user_id":"u1"}');
+    });
+    final res = await client.createConfig(
+      userId: 'u1',
+      uriTemplate: 'trojan://{{cred}}@{{host}}:{{port}}',
+      protocol: 'trojan',
+      transportType: 'ws',
+      credential: 'abc',
+      routeKey: 'u/1',
+      authHash: 'h',
+    );
+    expect(res.isOk, isTrue);
+    expect(sent!['auth_hash'], 'h');
+    expect(sent!['route_key'], 'u/1');
+    expect(sent!['uri_template'], contains('{{cred}}'));
+    expect(sent!['user_id'], 'u1');
+  });
+
+  test('a config list drops a row with no id', () async {
+    final client = StudioClient(_install, transport: (m, u, h, b) async =>
+        const StudioHttpReply(200,
+            '{"items":[{"id":"c1","protocol":"v"},{"protocol":"v"}]}'));
+    final res = await client.listConfigs('u1');
+    expect(res.isOk, isTrue);
+    expect(res.value!.length, 1);
+    expect(res.value!.single.id, 'c1');
+  });
+
   test('bytes read as a person would say them', () {
     expect(formatStudioBytes(874 * 1024 * 1024, fa: false), '874 MB');
     expect(formatStudioBytes(1536, fa: false), '1.5 KB');

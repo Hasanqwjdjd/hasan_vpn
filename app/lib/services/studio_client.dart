@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../models/studio_config.dart';
 import '../models/studio_user.dart';
 import 'studio_engine.dart';
 
@@ -246,6 +247,81 @@ class StudioClient {
             ? const StudioResult<StudioSubscription>.err('not_found')
             : StudioResult<StudioSubscription>.ok(sub);
       });
+
+  // ── کانفیگ‌ها ──
+
+  Future<StudioResult<List<StudioConfigEntry>>> listConfigs(String userId) =>
+      _call('GET', '/users/${Uri.encodeComponent(userId)}/configs')
+          .then((r) {
+        if (!r.isOk) {
+          return StudioResult<List<StudioConfigEntry>>.err(r.code!);
+        }
+        final raw = (r.value!['items'] as List?) ?? const [];
+        return StudioResult<List<StudioConfigEntry>>.ok(<StudioConfigEntry>[
+          for (final e in raw)
+            if (e is Map)
+              if (StudioConfigEntry.fromWire(e.cast<String, Object?>()) != null)
+                StudioConfigEntry.fromWire(e.cast<String, Object?>())!,
+        ]);
+      });
+
+  /// ساخت کانفیگ. [uriTemplate] روی این گوشی ساخته می‌شود: ورکر هیچ لینکی
+  /// نمی‌سازد و کانفیگ بدون الگو را رد می‌کند — همان چیزی که نمی‌گذارد لینک
+  /// کاربر و خروجی برنامه از دو جای مختلف ساخته شوند.
+  Future<StudioResult<StudioConfigEntry>> createConfig({
+    required String userId,
+    required String uriTemplate,
+    String? label,
+    String? protocol,
+    String? transportType,
+    String? credential,
+    String? routeKey,
+    String? authHash,
+  }) {
+    final body = <String, Object?>{
+      'user_id': userId,
+      'uri_template': uriTemplate,
+      if (label != null && label.isNotEmpty) 'label': label,
+      if (protocol != null && protocol.isNotEmpty) 'protocol': protocol,
+      if (transportType != null && transportType.isNotEmpty)
+        'transport_type': transportType,
+      if (credential != null && credential.isNotEmpty)
+        'credential': credential,
+      if (routeKey != null && routeKey.isNotEmpty) 'route_key': routeKey,
+      if (authHash != null && authHash.isNotEmpty) 'auth_hash': authHash,
+    };
+    return _call('POST', '/configs', body: body).then((r) {
+      if (!r.isOk) return StudioResult<StudioConfigEntry>.err(r.code!);
+      final entry = StudioConfigEntry.fromWire(r.value!);
+      return entry == null
+          ? const StudioResult<StudioConfigEntry>.err('malformed_response')
+          : StudioResult<StudioConfigEntry>.ok(entry);
+    });
+  }
+
+  /// اعتبارنامهٔ تازه برای یک کانفیگ. تا اتصال بعدی اثر می‌گذارد:
+  /// تونلی که باز است یک بار در آغاز احراز شده و دوباره بررسی نمی‌شود.
+  Future<StudioResult<bool>> rotateConfig(
+    String id, {
+    required String credential,
+    required String uriTemplate,
+    String? authHash,
+  }) =>
+      _call('POST', '/configs/${Uri.encodeComponent(id)}:rotate',
+              body: <String, Object?>{
+            'credential': credential,
+            'uri_template': uriTemplate,
+            'auth_hash': authHash,
+          })
+          .then((r) => r.isOk
+              ? const StudioResult<bool>.ok(true)
+              : StudioResult<bool>.err(r.code!, httpStatus: r.httpStatus));
+
+  Future<StudioResult<bool>> deleteConfig(String id) =>
+      _call('DELETE', '/configs/${Uri.encodeComponent(id)}')
+          .then((r) => r.isOk
+              ? const StudioResult<bool>.ok(true)
+              : StudioResult<bool>.err(r.code!, httpStatus: r.httpStatus));
 
   StudioResult<StudioUser> _userResult(
       StudioResult<Map<String, Object?>> r) {
